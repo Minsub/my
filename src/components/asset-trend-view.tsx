@@ -43,7 +43,7 @@ export function AssetTrendView({
   axis: AssetAxis;
   period: AssetPeriod;
   hide: boolean;
-  onDrill: (at: string, bucket: string) => void;
+  onDrill: (at: string, bucket: string, compareAt?: string) => void;
 }) {
   const unit = period === "year" ? "전년" : "전월";
   const timeline = data.timelines[axis];
@@ -340,7 +340,7 @@ function AssetItemChanges({
   unit: string;
   hide: boolean;
   onSelect: (index: number) => void;
-  onDrill: (at: string, bucket: string) => void;
+  onDrill: (at: string, bucket: string, compareAt?: string) => void;
 }) {
   const at = timeline[sel];
   const prev = sel > 0 ? timeline[sel - 1] : null;
@@ -439,8 +439,8 @@ function AssetItemChanges({
                 key={r.key}
                 className="asset-diverge-row"
                 role="listitem"
-                onClick={() => onDrill(at.period, r.key)}
-                title={`${r.name} ${periodLabel(at.period)} 종목 보기`}
+                onClick={() => onDrill(at.period, r.key, prev.period)}
+                title={`${r.name} ${periodLabel(prev.period)} → ${periodLabel(at.period)} 종목 비교`}
               >
                 <span className="asset-diverge-name">
                   <i

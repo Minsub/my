@@ -478,12 +478,13 @@ export function AssetStatus({
   const groupSummary = data.summaries.group;
   const timeline = data.timelines[axis];
   const share = (n: number, of: number) => assetPct(of > 0 ? n / of : null);
-  const drill = (at: string, bucket: string) => {
+  // compareAt를 주면 서랍이 그 기간(직전 기간)의 원본 항목과 나란히 비교한다.
+  const drill = (at: string, bucket: string, compareAt?: string) => {
     const label =
       timeline
         .find((p) => p.period === at)
         ?.buckets.find((b) => b.key === bucket)?.name ?? bucket;
-    setDetail({ at, axis, bucket, label });
+    setDetail({ at, axis, bucket, label, compareAt });
   };
   // 카드 키와 카드에 담긴 자산그룹 키(구성 칸) 어느 쪽으로도 카드를 찾는다.
   const stockBoard = (key: string | null) => {

@@ -450,6 +450,143 @@
   font-size: 11px;
   font-style: normal;
 }
+/* 항목별 증감에서 연 서랍. 직전 기간과 고른 기간의 원본 항목을 나란히 비교한다. */
+.asset-drawer-wide {
+  width: min(540px, 100%);
+}
+.asset-compare-sum {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.asset-compare-sum > div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--green-pale);
+  min-width: 0;
+}
+.asset-compare-sum span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.asset-compare-sum b {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.asset-compare-sum small {
+  font-size: 11px;
+}
+.asset-compare-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.asset-compare-note {
+  margin: -4px 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.asset-compare-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  vertical-align: 1px;
+  background: #eff0ea;
+  color: var(--muted);
+}
+.asset-compare-list strong .asset-compare-badge {
+  margin-left: 6px;
+}
+.asset-compare-badge.new {
+  background: #e3f1e6;
+  color: #2d6a3e;
+}
+.asset-compare-badge.gone {
+  background: #ececec;
+  color: #6b6b6b;
+}
+.asset-compare-badge.up {
+  background: #fbe9e7;
+  color: #c4362f;
+}
+.asset-compare-badge.down {
+  background: #e8eefb;
+  color: #2f5fc4;
+}
+/* 줄 왼쪽 띠로 변경 여부를 한눈에 본다. 그대로인 줄은 띠가 없다. */
+.asset-compare-row {
+  padding-left: 9px;
+  border-left: 3px solid transparent;
+}
+.asset-compare-row.is-new {
+  border-left-color: #5a9a6a;
+}
+.asset-compare-row.is-gone {
+  border-left-color: #b5b5b5;
+}
+.asset-compare-row.is-gone > div:first-child strong {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.asset-compare-row.is-gone > div:first-child strong .asset-compare-badge {
+  text-decoration: none;
+}
+.asset-compare-row.is-up {
+  border-left-color: #c4362f;
+}
+.asset-compare-row.is-down {
+  border-left-color: #2f5fc4;
+}
+.asset-compare-row.is-same strong.flat {
+  color: var(--muted);
+  font-weight: 500;
+}
+.asset-compare-list small.asset-compare-qty {
+  display: block;
+  color: var(--ink);
+}
+.asset-compare-amounts {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: end;
+  gap: 0 8px;
+  margin: 3px 0 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.asset-compare-amounts dt {
+  color: var(--muted);
+}
+.asset-compare-amounts dd {
+  margin: 0;
+}
+.asset-compare-amounts dd.none {
+  color: #9aa392;
+}
+.asset-compare-toggle {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.asset-compare-toggle + .asset-compare-list {
+  margin-top: 10px;
+}
 
 .asset-records-grid {
   display: grid;
