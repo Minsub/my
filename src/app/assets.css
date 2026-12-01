@@ -572,6 +572,180 @@
 .asset-compare-amounts dd.none {
   color: #9aa392;
 }
+/* 상태 개수와 목록/좌우 보기 전환을 한 줄에 둔다. 좁으면 전환이 아랫줄로 내려간다. */
+.asset-compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.asset-compare-bar .asset-compare-counts {
+  margin: 0;
+}
+.asset-compare-layout {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.asset-compare-layout button {
+  min-height: 30px;
+  padding: 5px 12px;
+}
+/* 수량 있는 항목의 변동 종류. 상태 배지보다 옅게 테두리로만 구분한다. */
+.asset-compare-kind {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
+  white-space: nowrap;
+  vertical-align: 1px;
+  color: var(--muted);
+}
+.asset-compare-kind.qty {
+  border-color: #c9b27a;
+  color: #8a6a1f;
+  background: #fbf6e8;
+}
+.asset-compare-move {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.asset-compare-move b {
+  font-weight: 700;
+}
+.asset-compare-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  color: var(--muted);
+}
+/* 좌우 비교. 열 머리는 서랍을 내려도 위에 붙어 있다. */
+.asset-drawer-split {
+  width: min(680px, 100%);
+}
+.asset-split-head {
+  position: sticky;
+  top: -22px;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 -22px 8px;
+  /* 줄의 왼쪽 띠(3px)와 안쪽 여백(9px)만큼 밀어 칸과 열 머리를 맞춘다. */
+  padding: 8px 22px 8px 34px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.asset-split-head small {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.asset-split {
+  display: grid;
+  gap: 10px;
+}
+.asset-split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 8px;
+  padding: 0 0 10px 9px;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  font-size: 13px;
+}
+.asset-split-row.is-new {
+  border-left-color: #5a9a6a;
+}
+.asset-split-row.is-gone {
+  border-left-color: #b5b5b5;
+}
+.asset-split-row.is-up {
+  border-left-color: #c4362f;
+}
+.asset-split-row.is-down {
+  border-left-color: #2f5fc4;
+}
+.asset-split-title {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.asset-split-title strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.asset-split-title small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.asset-split-row.is-gone .asset-split-title > div:first-child > strong {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.asset-split-row.is-same .asset-split-title strong.flat {
+  color: var(--muted);
+  font-weight: 500;
+}
+.asset-split-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.asset-split-cell.before {
+  background: #f4f5f0;
+}
+.asset-split-cell.now {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.asset-split-cell.empty b {
+  color: #9aa392;
+  font-weight: 500;
+}
+.asset-split-period {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.asset-split-cell small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.asset-split-cell small.up,
+.asset-split-cell small.down {
+  font-weight: 600;
+}
+.asset-split-foot {
+  grid-column: 1 / -1;
+}
+.asset-split-foot .asset-compare-move {
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #fafaf6;
+}
+.asset-split + .asset-compare-toggle,
+.asset-compare-toggle + .asset-split {
+  margin-top: 10px;
+}
 .asset-compare-toggle {
   display: block;
   width: 100%;
@@ -702,6 +876,11 @@
   .asset-drawer {
     width: 100%;
     padding: 16px;
+  }
+  .asset-split-head {
+    top: -16px;
+    margin: 0 -16px 8px;
+    padding: 8px 16px 8px 28px;
   }
   .asset-record-list {
     max-height: none;
