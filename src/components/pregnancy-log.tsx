@@ -290,6 +290,28 @@ async function post(body: Record<string, unknown>) {
     );
   return result;
 }
+// 저장 대기 기록을 화면 계산용 기록 모양으로 바꾼다(수정·삭제 대상이 아니다).
+const pendingEvent = (p: Pending): PregnancyEvent => ({
+  id: `pending:${p.request_key}`,
+  kind: p.kind,
+  started_at: p.started_at,
+  ended_at: p.ended_at,
+  intensity: p.intensity as PregnancyEvent["intensity"],
+  bleeding: null,
+  bleeding_color: null,
+  cervix_length_cm: null,
+  amniotic_fluid: null,
+  fetal_heart_rate: null,
+  fetal_weight_g: null,
+  weight_kg: null,
+  belly_cm: null,
+  memo: p.memo,
+  version: 0,
+  created_by: "",
+  created_by_name: "",
+  photo_ids: [],
+  can_edit: false,
+});
 const timedPayload = (e: PregnancyEvent) => ({
   kind: e.kind,
   started_at: e.started_at,
@@ -1134,11 +1156,19 @@ function NowView({
   const intervals = new Map<string, number | null>();
   for (const k of timedKinds)
     for (const e of withIntervals(events, k)) intervals.set(e.id, e.interval);
+  // 강도를 고른 태동은 서버 응답을 기다리지 않고 바로 횟수·마지막 시각에 센다.
+  // 저장이 끝나면 저장 대기에서 빠지고 서버 기록으로 바뀌어 두 번 세지 않는다.
+  const moveEvents = pending.some((p) => p.kind === "movement")
+    ? [
+        ...pending.filter((p) => p.kind === "movement").map(pendingEvent),
+        ...events,
+      ].sort((a, b) => b.started_at.localeCompare(a.started_at))
+    : events;
   return (
     <div className="pg-now">
       <div className="pg-col">
         <MovementCard
-          events={events}
+          events={moveEvents}
           now={now}
           weeks={weeks}
           onTap={() => onToggle("movement")}
