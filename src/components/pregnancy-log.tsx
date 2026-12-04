@@ -93,7 +93,7 @@ import { copyText } from "@/lib/clipboard";
 
 const MIN = 60000;
 type Running = { started_at: string; key: string };
-// 진행 중 타이머는 배뭉침·통증만 있다. 태동은 누르는 순간 저장한다.
+// 진행 중 타이머는 배뭉침·통증만 있다. 태동은 강도를 골라야 저장한다.
 type RunningMap = Partial<Record<TimedKind, Running>>;
 // 종료했지만 아직 서버에 저장하지 못한 기록. 같은 request_key로 다시 보낸다.
 type Pending = {
@@ -516,11 +516,18 @@ export function PregnancyLog({
       inform("둘러보기에서는 기록하지 않습니다. 로그인 후 이용해주세요.");
       return;
     }
-    // 태동은 한 시점 기록이다. 누르면 바로 저장하고 강도 시트를 연다(지속 0).
+    // 태동은 한 시점 기록이다. 누른 시각을 잡아 강도 시트를 열고,
+    // 강도를 고를 때 저장한다(지속 0). 바깥을 누르거나 취소하면 남기지 않는다.
     if (k === "movement") {
       const at = new Date().toISOString();
       setNow(Date.now());
-      saveDone(k, crypto.randomUUID(), at, at);
+      setSheet({
+        type: "stop",
+        key: crypto.randomUUID(),
+        kind: k,
+        started_at: at,
+        ended_at: at,
+      });
       return;
     }
     const current = readStore<RunningMap>(runningKey, {});
@@ -563,6 +570,41 @@ export function PregnancyLog({
       r.started_at,
       new Date(Math.max(ended.getTime(), start + 1000)).toISOString(),
     );
+  }
+
+  // 태동 강도 시트에서 강도를 고른 순간: 저장 대기에 넣고 보낸다.
+  function saveMovement(
+    sheetValue: Extract<Sheet, { type: "stop" }>,
+    intensity: number,
+    memo: string,
+  ) {
+    const p: Pending = {
+      request_key: sheetValue.key,
+      kind: "movement",
+      started_at: sheetValue.started_at,
+      ended_at: sheetValue.started_at,
+      intensity,
+      memo,
+    };
+    updatePending((l) => [
+      ...l.filter((x) => x.request_key !== p.request_key),
+      p,
+    ]);
+    setSheet(null);
+    flush().then(() => {
+      if (
+        readStore<Pending[]>(pendingKey, []).some(
+          (x) => x.request_key === p.request_key,
+        )
+      )
+        inform(
+          "연결이 불안정해 이 기기에 보관했습니다. 다시 연결되면 저장합니다.",
+        );
+      else
+        inform(
+          `태동 ${hm(p.started_at)} ${intensityText("movement", intensity)} 저장`,
+        );
+    });
   }
 
   // 종료 직후 시트: 이미 저장된 기록이면 수정하고, 아직 대기 중이면 대기 기록을 고친다.
@@ -789,8 +831,13 @@ export function PregnancyLog({
         <StopSheet
           key={sheet.key}
           sheet={sheet}
-          onDone={(i, m) => finishStop(sheet.key, i, m)}
+          onDone={(i, m) =>
+            sheet.kind === "movement" && i !== null
+              ? Promise.resolve(saveMovement(sheet, i, m))
+              : finishStop(sheet.key, i, m)
+          }
           onDelete={() => finishStop(sheet.key, null, "", true)}
+          onCancel={() => setSheet(null)}
         />
       )}
       {sheet?.type === "timed" && (
@@ -1310,7 +1357,7 @@ function MovementCard({
         </span>
         <span>
           <span className="pg-tile-name">태동</span>
-          <span className="pg-tile-cta">느껴지면 탭 · 바로 기록</span>
+          <span className="pg-tile-cta">느껴지면 탭 · 강도 골라 기록</span>
           <span className="pg-tile-last">
             {last ? `마지막 ${agoText(last.started_at, now)}` : "기록 없음"}
           </span>
@@ -2556,10 +2603,12 @@ function StopSheet({
   sheet,
   onDone,
   onDelete,
+  onCancel,
 }: {
   sheet: Extract<Sheet, { type: "stop" }>;
   onDone: (intensity: number | null, memo: string) => Promise<void>;
   onDelete: () => Promise<void>;
+  onCancel: () => void;
 }) {
   const [intensity, setIntensity] = useState<string | null>(null);
   const [memo, setMemo] = useState("");
@@ -2578,12 +2627,12 @@ function StopSheet({
     <SheetFrame
       title={
         movement
-          ? `태동 ${hm(sheet.started_at)} 저장됨`
+          ? `태동 ${hm(sheet.started_at)}`
           : `${kindLabel[sheet.kind]} ${clock(d)} 저장됨`
       }
       sub={
         movement
-          ? "강도를 누르면 함께 저장하고 닫습니다"
+          ? "강도를 눌러야 저장합니다"
           : `${hm(sheet.started_at)} – ${hm(sheet.ended_at)} · 아래는 선택 입력입니다`
       }
     >
@@ -2627,26 +2676,41 @@ function StopSheet({
           onChange={(e) => setMemo(e.target.value)}
         />
       </div>
-      <div className="pg-actions">
-        <button
-          type="button"
-          className="pg-btn ghost"
-          disabled={busy}
-          onClick={() => run(onDelete)}
-        >
-          삭제
-        </button>
-        <button
-          type="button"
-          className={`pg-btn ${movement ? "outline" : "primary"}`}
-          disabled={busy}
-          onClick={() =>
-            run(() => onDone(intensity ? Number(intensity) : null, memo.trim()))
-          }
-        >
-          {movement ? "강도 없이 완료" : "완료"}
-        </button>
-      </div>
+      {movement ? (
+        <div className="pg-actions">
+          <button
+            type="button"
+            className="pg-btn outline"
+            disabled={busy}
+            onClick={onCancel}
+          >
+            취소
+          </button>
+        </div>
+      ) : (
+        <div className="pg-actions">
+          <button
+            type="button"
+            className="pg-btn ghost"
+            disabled={busy}
+            onClick={() => run(onDelete)}
+          >
+            삭제
+          </button>
+          <button
+            type="button"
+            className="pg-btn primary"
+            disabled={busy}
+            onClick={() =>
+              run(() =>
+                onDone(intensity ? Number(intensity) : null, memo.trim()),
+              )
+            }
+          >
+            완료
+          </button>
+        </div>
+      )}
     </SheetFrame>
   );
 }
@@ -2826,6 +2890,7 @@ function TimedSheet({
     const s = fromLocalInput(start),
       e = point ? s : fromLocalInput(end);
     if (point && !s) return setError("시각을 입력해주세요.");
+    if (point && !intensity) return setError("태동 강도를 골라주세요.");
     if (!s || !e) return setError("시작과 종료 시각을 입력해주세요.");
     if (!point) {
       if (new Date(e) <= new Date(s))
@@ -2914,7 +2979,7 @@ function TimedSheet({
         </div>
       )}
       <Options
-        label="강도 (선택)"
+        label={point ? "강도" : "강도 (선택)"}
         values={intensityOrder(kind)}
         value={intensity as IntensityValue | null}
         onChange={setIntensity}
