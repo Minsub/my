@@ -4,6 +4,7 @@ import { Maximize2, RotateCcw } from "lucide-react";
 import {
   clockBackOptions,
   clockColors,
+  clockDateFormats,
   clockFontLook,
   clockFonts,
   clockHeadRange,
@@ -112,6 +113,20 @@ export function ClockSettingsPage({
           value={settings.digit}
           onChange={(digit) => update({ digit })}
         />
+        <div className="clock-set-row">
+          <span>날짜 모양</span>
+          <div className="clock-options">
+            {clockDateFormats.map((f) => (
+              <button
+                key={f.value}
+                className="clock-chip"
+                {...choice("dateFormat", f.value)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <ColorRow
           label="날짜·날씨 색"
           id="clock-info-color"

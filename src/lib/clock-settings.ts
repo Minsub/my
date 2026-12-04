@@ -77,6 +77,34 @@ export const clockSpacings = [
 ] as const;
 export type ClockSpacing = (typeof clockSpacings)[number]["value"];
 
+// 시계 위 날짜 줄 모양. 라벨은 그 모양으로 쓴 예시다.
+export const clockDateFormats = [
+  { value: "long", label: "12월 4일 금요일" },
+  { value: "short", label: "12월 4일 (금)" },
+  { value: "slashLong", label: "12/4 금요일" },
+  { value: "slash", label: "12/4 (금)" },
+  { value: "dot", label: "12.4 (금)" },
+] as const;
+export type ClockDateFormat = (typeof clockDateFormats)[number]["value"];
+
+export function formatClockDate(d: Date, format: ClockDateFormat) {
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const w = "일월화수목금토"[d.getDay()];
+  switch (format) {
+    case "short":
+      return `${m}월 ${day}일 (${w})`;
+    case "slashLong":
+      return `${m}/${day} ${w}요일`;
+    case "slash":
+      return `${m}/${day} (${w})`;
+    case "dot":
+      return `${m}.${day} (${w})`;
+    default:
+      return `${m}월 ${day}일 ${w}요일`;
+  }
+}
+
 export const clockSizeRange = { min: 60, max: 100, step: 5 }; // 화면 너비를 채우는 비율 %
 export const clockStretchRange = { min: 100, max: 180, step: 5 }; // 세로로 늘이는 비율 %
 // 날짜·날씨 줄 크기 비율 %. 160%면 날씨 묶음이 화면 너비(여백 제외)를 넘지 않는다.
@@ -96,6 +124,7 @@ export type ClockSettings = {
   digit: string; // 시계 숫자 색 #rrggbb
   info: string; // 날짜·날씨 색 #rrggbb
   seconds: ClockSeconds;
+  dateFormat: ClockDateFormat;
   spacing: ClockSpacing;
   size: number;
   stretch: number;
@@ -111,6 +140,7 @@ export const defaultClockSettings: ClockSettings = {
   digit: "#f4f4f1",
   info: "#f4f4f1",
   seconds: "same",
+  dateFormat: "long",
   spacing: "font",
   size: 100,
   stretch: 100,
@@ -169,6 +199,9 @@ export function parseClockSettings(raw: string | null): ClockSettings {
     seconds: clockSecondsModes.some((m) => m.value === v.seconds)
       ? (v.seconds as ClockSeconds)
       : d.seconds,
+    dateFormat: clockDateFormats.some((f) => f.value === v.dateFormat)
+      ? (v.dateFormat as ClockDateFormat)
+      : d.dateFormat,
     spacing: clockSpacings.some((s) => s.value === v.spacing)
       ? (v.spacing as ClockSpacing)
       : d.spacing,

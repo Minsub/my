@@ -4,6 +4,8 @@ import {
   clockFontFamily,
   clockSpacingGap,
   type ClockSettings,
+  formatClockDate,
+  type ClockDateFormat,
 } from "@/lib/clock-settings";
 import {
   demoWeather,
@@ -37,7 +39,7 @@ export function ClockDisplay({
   const ampmRef = useRef<HTMLSpanElement>(null);
   const timeRef = useRef<HTMLDivElement>(null);
   const family = clockFontFamily(settings.font);
-  const p = now ? clockParts(now, settings.padHour) : null;
+  const p = now ? clockParts(now, settings.padHour, settings.dateFormat) : null;
   const ink = settings.spacing !== "font";
   // 글꼴 그대로는 가장 긴 12시대 자리를 늘 비워 두어 크기가 하루 내내 같다.
   const hourDigits = ink ? (p?.hour.length ?? 2) : 2;
@@ -322,7 +324,7 @@ function useWeather(demo: boolean, dateKey: string | null) {
   };
 }
 
-function clockParts(d: Date, padHour: boolean) {
+function clockParts(d: Date, padHour: boolean, dateFormat: ClockDateFormat) {
   const h = d.getHours() % 12 || 12;
   const pad = (n: number) => String(n).padStart(2, "0");
   return {
@@ -330,7 +332,7 @@ function clockParts(d: Date, padHour: boolean) {
     minute: pad(d.getMinutes()),
     second: pad(d.getSeconds()),
     ampm: d.getHours() < 12 ? "AM" : "PM",
-    date: `${d.getMonth() + 1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일`,
+    date: formatClockDate(d, dateFormat),
   };
 }
 
