@@ -463,6 +463,7 @@ export function demoAssetHistory(selected: string) {
     snapshots,
     selected:
       target && source ? { snapshot: target, items: itemRows(source) } : null,
+    realEstate: demoRealEstate,
   };
 }
 // 분할매수 전략 둘러보기. 저장하지 않으므로 고정된 예시 한 벌을 돌려준다.

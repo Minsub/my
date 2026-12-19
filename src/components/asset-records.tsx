@@ -5,26 +5,38 @@ import {
   ArrowLeft,
   Check,
   Download,
+  Home,
   Pencil,
+  Plus,
   RefreshCw,
   Trash2,
   X,
 } from "lucide-react";
 import {
+  assetChangeRate,
+  assetChangeText,
+  assetChangeTone,
   assetGroups,
   assetMoney,
   assetPct,
   assetSignedMoney,
   assetGroupName,
   assetItemsCsv,
+  periodLabel,
 } from "@/lib/assets";
-import type { AssetItemRow, AssetSnapshotRow } from "@/server/assets";
+import type {
+  AssetItemRow,
+  AssetRealEstateRow,
+  AssetSnapshotRow,
+} from "@/server/assets";
 import type { Operation } from "@/lib/contracts";
 import { dateLabel } from "@/lib/format";
 import { demoAssetHistory } from "@/lib/demo-assets";
+import { AssetRealEstateDialog } from "./asset-real-estate";
 type History = {
   snapshots: AssetSnapshotRow[];
   selected: { snapshot: AssetSnapshotRow; items: AssetItemRow[] } | null;
+  realEstate: AssetRealEstateRow[];
 };
 export function AssetRecords({
   initialQuery,
@@ -47,6 +59,8 @@ export function AssetRecords({
     amount: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  // 부동산 순자산 입력 창. 열 때 고를 월(없으면 이번 달).
+  const [realty, setRealty] = useState<{ month?: string } | null>(null);
   useEffect(() => {
     let live = true;
     async function load() {
@@ -77,6 +91,42 @@ export function AssetRecords({
     setToast(text);
     window.setTimeout(() => setToast(""), 5000);
   };
+  // 부동산 순자산 저장·삭제. 둘러보기에서는 저장하지 않는다.
+  async function command(operation: Operation, input: Record<string, unknown>) {
+    if (demo)
+      throw Error(
+        "둘러보기 화면에서는 저장하지 않습니다. 로그인 후 이용해주세요.",
+      );
+    const r = await fetch("/api/commands", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ operation, input }),
+    });
+    const body = await r.json();
+    if (!r.ok) {
+      // 버전 충돌이면 화면이 낡은 것이다. 다시 불러와 최신 값 위에서 고치게 한다.
+      setRevision((n) => n + 1);
+      throw Error(body.error?.message ?? "저장하지 못했습니다.");
+    }
+    setRevision((n) => n + 1);
+  }
+  async function removeRealty(row: AssetRealEstateRow) {
+    if (
+      !window.confirm(
+        `${periodLabel(row.month)} 부동산 순자산 기록을 지울까요? 기록이 없는 달은 그 앞 달 값을 이어 씁니다.`,
+      )
+    )
+      return;
+    try {
+      await command("asset_delete_real_estate", {
+        id: row.id,
+        idempotency_key: crypto.randomUUID(),
+      });
+      inform(`${periodLabel(row.month)} 부동산 순자산 기록을 지웠습니다.`);
+    } catch (e) {
+      inform((e as Error).message);
+    }
+  }
   // 바뀐 값만 보낸다. 서버는 보내지 않은 항목을 그대로 둔다.
   async function saveItem(snapshot: AssetSnapshotRow, item: AssetItemRow) {
     if (!editing || demo) return;
@@ -174,11 +224,23 @@ export function AssetRecords({
     }
   }
   // CSV 내보내기는 오류·로딩 화면에서도 누를 수 있다. 토스트를 모든 반환 경로에 붙인다.
-  const overlays = toast ? (
-    <div className="toast" role="status">
-      {toast}
-    </div>
-  ) : null;
+  const overlays = (
+    <>
+      {realty && data && (
+        <AssetRealEstateDialog
+          records={data.realEstate}
+          initialMonth={realty.month}
+          onClose={() => setRealty(null)}
+          onSave={command}
+        />
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </>
+  );
   const heading = (
     <div className="page-heading">
       <div>
@@ -189,6 +251,13 @@ export function AssetRecords({
         <p>등록한 자산 기록과 그때 저장한 원본 항목을 그대로 봅니다.</p>
       </div>
       <div className="button-row">
+        <button
+          className="button primary"
+          onClick={() => setRealty({})}
+          disabled={!data}
+        >
+          <Plus size={15} /> 부동산 기록
+        </button>
         <button className="button secondary" onClick={exportCsv}>
           <Download size={15} /> CSV 내보내기
         </button>
@@ -222,6 +291,65 @@ export function AssetRecords({
         {overlays}
       </div>
     );
+  // 부동산 순자산은 구성원 기록과 따로 한 달 한 값이다. 최신 달이 위로 오고 직전 달과 비교한다.
+  const realtyRows = [...data.realEstate].reverse().map((r, i, list) => {
+    const prior = list[i + 1];
+    return {
+      ...r,
+      change: prior ? r.amount - prior.amount : null,
+      rate: prior ? assetChangeRate(r.amount, prior.amount) : null,
+    };
+  });
+  const realtyPanel = (
+    <section className="panel asset-realty-panel">
+      <div className="section-heading compact">
+        <h2>
+          <Home size={17} /> 부동산 순자산
+        </h2>
+        <span className="muted small">
+          현재가 - 대출 · 월별 {realtyRows.length}건 · 구성원과 무관하게 종합
+          보기에만 더함
+        </span>
+      </div>
+      {realtyRows.length ? (
+        <ul className="asset-realty-list">
+          {realtyRows.map((row) => (
+            <li key={row.id}>
+              <span>{periodLabel(row.month)}</span>
+              <b>{assetMoney(row.amount)}</b>
+              <em className={assetChangeTone(row.change)}>
+                {assetChangeText(row.change, row.rate)}
+              </em>
+              {row.canEdit && !demo ? (
+                <div className="asset-row-actions">
+                  <button
+                    className="icon-button"
+                    aria-label={`${periodLabel(row.month)} 부동산 고치기`}
+                    onClick={() => setRealty({ month: row.month })}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label={`${periodLabel(row.month)} 부동산 지우기`}
+                    onClick={() => removeRealty(row)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ) : (
+                <div />
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted small">
+          아직 적은 달이 없습니다. 위의 부동산 기록 버튼으로 한 달씩 적습니다.
+        </p>
+      )}
+    </section>
+  );
   if (!data.snapshots.length)
     return (
       <div className="asset-page">
@@ -233,6 +361,7 @@ export function AssetRecords({
           <h3>아직 등록된 기록이 없습니다</h3>
           <p>자산현황에서 기록을 추가하면 여기에 이력이 쌓입니다.</p>
         </div>
+        {realtyPanel}
         {overlays}
       </div>
     );
@@ -463,6 +592,7 @@ export function AssetRecords({
           )}
         </section>
       </div>
+      {realtyPanel}
       {overlays}
     </div>
   );

@@ -12,7 +12,6 @@ import {
   History,
   Upload,
   UserPlus,
-  Pencil,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -51,7 +50,6 @@ import { AssetPie, AssetTreemap, assetColor } from "./asset-chart";
 import { AssetTrendView } from "./asset-trend-view";
 import { AssetDetail, type AssetDetailTarget } from "./asset-detail";
 import { AssetUpload } from "./asset-upload";
-import { AssetRealEstateDialog } from "./asset-real-estate";
 import { RecordForm, type FormSpec } from "./record-form";
 import type { Operation } from "@/lib/contracts";
 import { demoAssetOverview, demoAssetItems } from "@/lib/demo-assets";
@@ -109,7 +107,6 @@ export function AssetStatus({
   const [detail, setDetail] = useState<AssetDetailTarget | null>(null);
   const [stockKey, setStockKey] = useState<string | null>(null);
   const [upload, setUpload] = useState(false);
-  const [realty, setRealty] = useState(false);
   const [hide, setHide] = useState(readHideAmounts);
   const toggleHide = (next: boolean) => {
     setHide(next);
@@ -127,8 +124,8 @@ export function AssetStatus({
     ? (params.get("period") as AssetPeriod) || "month"
     : "month";
   const axis = (params.get("axis") as AssetAxis) || "group";
-  // 부동산 가리기는 자산추이에만 있다. 현황은 종합 보기면 늘 부동산을 더한다.
-  const hideRealty = trend && params.get("realty") === "hide";
+  // 부동산 가리기는 두 탭이 같은 주소 조건으로 이어 쓴다.
+  const hideRealty = params.get("realty") === "hide";
   const range = (params.get("range") as AssetRange) || "1y";
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(query);
@@ -150,7 +147,6 @@ export function AssetStatus({
   const fetchQuery = (q: URLSearchParams) => {
     if (!trend) {
       q.delete("period");
-      q.delete("realty");
       q.set("range", "1y");
     } else if (!q.get("range")) q.set("range", "1y");
     return q;
@@ -228,8 +224,9 @@ export function AssetStatus({
   // 둘러보기에서도 창은 연다. CSV 규격을 보여주는 것이 이 화면의 설명이고,
   // 저장은 save()가 막으므로 창 안에서 그 이유를 읽는 편이 낫다.
   const openUpload = () => setUpload(true);
-  // 부동산 순자산 입력 창. 둘러보기에서도 연다. 저장은 save()가 막고 창 안에 이유가 뜬다.
-  const openRealty = () => setRealty(true);
+  // 현황·추이는 보는 화면이라 부동산을 고치지 않는다. 원본 항목이 없어 서랍도 열지 않고 어디서 적는지만 알린다.
+  const openRealty = () =>
+    inform("부동산 순자산은 기록 이력 화면에서 월별로 적고 고칩니다.");
   const activeOwners = data?.owners.filter((o) => o.active) ?? [];
   // 현재 자산을 글로 복사한다. 화면의 구성원 필터와 무관하게 늘 전체 구성원 합계의 최신 기간이다.
   // 종합을 보고 있으면 받은 값을 그대로 쓰고, 한 사람을 보고 있으면 종합을 한 번 더 받는다.
@@ -292,14 +289,6 @@ export function AssetStatus({
       )}
       {form && (
         <RecordForm spec={form} onClose={() => setForm(null)} onSave={save} />
-      )}
-      {realty && data && (
-        <AssetRealEstateDialog
-          records={data.realEstate.records}
-          hide={hide}
-          onClose={() => setRealty(false)}
-          onSave={save}
-        />
       )}
       {upload && (
         <AssetUpload
@@ -474,8 +463,8 @@ export function AssetStatus({
         )}
         {axisChips}
         {/* 부동산은 구성원에 속하지 않아 종합 보기에만 들어간다. 큰 금액이 한 번에 더해져
-            금융자산의 흐름이 눌려 보이므로 추이에서 뺄 수 있게 한다. */}
-        {trend && owner === "all" && data.realEstate.records.length > 0 && (
+            금융자산의 구성·흐름이 눌려 보이므로 두 탭 모두에서 뺄 수 있게 한다. */}
+        {owner === "all" && data.realEstate.records.length > 0 && (
           <label className="asset-hide-toggle">
             <input
               type="checkbox"
@@ -619,8 +608,6 @@ export function AssetStatus({
                     data={data}
                     summary={groupSummary}
                     hide={hide}
-                    showRealty={owner === "all"}
-                    onRealty={openRealty}
                   />
                   <section className="panel">
                     <div className="section-heading compact">
@@ -714,15 +701,10 @@ function AssetStatusKpis({
   data,
   summary,
   hide,
-  showRealty,
-  onRealty,
 }: {
   data: AssetOverview;
   summary: AssetSummary;
   hide: boolean;
-  // 종합 보기에서만 부동산 줄과 입력 버튼을 보인다.
-  showRealty: boolean;
-  onRealty: () => void;
 }) {
   const mix = data.currencyMix;
   const mixTotal = mix.KRW + mix.USD + mix.NONE;
@@ -883,10 +865,7 @@ function AssetStatusKpis({
           {realty && (
             <li className="asset-kpi-realty">
               <span>
-                <button onClick={onRealty} title="부동산 순자산 월별 기록">
-                  {realEstateGroup.name}
-                  <Pencil size={12} aria-hidden />
-                </button>
+                {realEstateGroup.name}
                 {!hide && <i>{share(realty.total, ownerSum)}</i>}
               </span>
               <b>
@@ -929,11 +908,6 @@ function AssetStatusKpis({
             />
           )}
         </div>
-        {showRealty && !realty && (
-          <button className="asset-kpi-realty-add" onClick={onRealty}>
-            <Plus size={13} /> 부동산 순자산 입력
-          </button>
-        )}
       </div>
     </section>
   );

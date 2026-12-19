@@ -250,40 +250,6 @@
   border-top: 1px dashed #d6dccd;
   padding-top: 9px;
 }
-.asset-kpi-realty button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 0;
-  padding: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-.asset-kpi-realty button svg {
-  color: var(--muted);
-}
-.asset-kpi-realty button:hover {
-  text-decoration: underline;
-}
-.asset-kpi-realty-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 10px;
-  border: 1px dashed #c3cfb8;
-  border-radius: 999px;
-  padding: 5px 11px;
-  background: none;
-  font-size: 12px;
-  color: var(--muted);
-  cursor: pointer;
-}
-.asset-kpi-realty-add:hover {
-  color: var(--ink);
-  border-color: #8b5e3c;
-}
 .asset-realty-dialog {
   width: min(520px, 100%);
 }
@@ -308,58 +274,78 @@
   font-size: 17px;
   color: var(--ink);
 }
-.asset-realty-history {
-  margin-top: 22px;
-  border-top: 1px solid #e3e8dc;
-  padding-top: 14px;
+.asset-realty-preview span + span::before {
+  content: "· ";
 }
-.asset-realty-history h3 {
+.asset-realty-saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
   font-size: 13px;
-  margin: 0 0 8px;
+  font-weight: 600;
+  color: #365b43;
 }
-.asset-realty-history ul {
+/* 기록 이력의 부동산 순자산. 구성원 기록 목록과 따로 월별 한 줄씩 적는다. */
+.asset-realty-panel {
+  margin-top: 18px;
+}
+.asset-realty-panel h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.asset-realty-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 2px;
-  max-height: 280px;
-  overflow-y: auto;
 }
-.asset-realty-history li {
+.asset-realty-list li {
   display: grid;
-  grid-template-columns: 70px minmax(0, 1fr) auto auto;
+  grid-template-columns: 80px minmax(0, 1fr) auto 80px;
   align-items: center;
-  gap: 10px;
-  padding: 4px 6px;
-  border-radius: 8px;
-  font-size: 13px;
+  gap: 12px;
+  min-height: 46px;
+  border-top: 1px solid #edf0e8;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
-.asset-realty-history li.selected {
-  background: #f1f4ec;
+.asset-realty-list li:first-child {
+  border-top: 0;
 }
-.asset-realty-history li span {
+.asset-realty-list li span {
   color: var(--muted);
 }
-.asset-realty-history li em {
+.asset-realty-list li em {
   font-style: normal;
   font-size: 12px;
   font-weight: 600;
   text-align: right;
   white-space: nowrap;
 }
-.asset-realty-history li em.flat {
+.asset-realty-list li em.flat {
   color: #9aa392;
   font-weight: 400;
 }
-.asset-realty-history li div {
-  display: flex;
-  gap: 2px;
+.asset-realty-list .asset-row-actions {
+  justify-content: flex-end;
 }
-.asset-realty-history .icon-button {
-  width: 32px;
-  height: 32px;
+@media (max-width: 620px) {
+  .asset-realty-list li {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+  }
+  .asset-realty-list li em {
+    grid-column: 2;
+    text-align: left;
+    margin-top: -10px;
+  }
+  .asset-realty-list li > div {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
 }
 /* 국내 시세 표기 관행을 따른다. 증가는 빨강, 하락은 파랑이다. */
 .asset-page .up {

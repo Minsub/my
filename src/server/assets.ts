@@ -817,6 +817,8 @@ export async function readAssetHistory(
   owners: AssetOwner[];
   snapshots: AssetSnapshotRow[];
   selected: { snapshot: AssetSnapshotRow; items: AssetItemRow[] } | null;
+  // 부동산 순자산 월별 기록. 기록 이력 화면에서 한 달씩 적고 고친다.
+  realEstate: AssetRealEstateRow[];
 }> {
   requireScope(actor, "asset:read");
   return transaction(async (client) => {
@@ -855,7 +857,8 @@ export async function readAssetHistory(
     const target = params.snapshot
       ? snapshots.find((s) => s.id === params.snapshot)
       : snapshots[0];
-    if (!target) return { owners, snapshots, selected: null };
+    const realEstate = await readRealEstate(client, actor);
+    if (!target) return { owners, snapshots, selected: null, realEstate };
     const items = (
       await query(
         `SELECT ${ITEM_COLUMNS} FROM asset_snapshot_items i
@@ -878,6 +881,11 @@ export async function readAssetHistory(
       owner_name: target.owner_name,
       as_of: target.as_of,
     }));
-    return { owners, snapshots, selected: { snapshot: target, items } };
+    return {
+      owners,
+      snapshots,
+      selected: { snapshot: target, items },
+      realEstate,
+    };
   });
 }
