@@ -1,0 +1,469 @@
+/* 취미 / 명품. MONO 라이트 팔레트 위에 옅은 금빛 포인트만 더한다. */
+.lx-page {
+  --lx-gold: #9a7a3c;
+  --lx-gold-pale: #f6efe0;
+  --lx-up: #2f7a4f;
+  --lx-down: #b0503b;
+  --lx-faint: #9aa192;
+  max-width: 1080px;
+  word-break: keep-all;
+}
+.lx-page button:not(.button),
+.lx-sheet button:not(.button) {
+  font: inherit;
+  color: inherit;
+}
+.lx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lx-up {
+  color: var(--lx-up) !important;
+}
+.lx-down {
+  color: var(--lx-down) !important;
+}
+.lx-muted {
+  color: var(--lx-faint);
+}
+
+/* 요약 */
+.lx-summary {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.lx-balance,
+.lx-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+.lx-balance {
+  border-color: #e7dcc4;
+  background: var(--lx-gold-pale);
+}
+.lx-balance > span,
+.lx-stat > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.lx-balance strong {
+  font-size: 30px;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+.lx-stat strong {
+  font-size: 21px;
+  color: var(--ink);
+}
+.lx-balance small,
+.lx-stat small {
+  font-size: 12px;
+  color: var(--lx-faint);
+}
+.lx-balance.negative {
+  border-color: #ecc9bf;
+  background: #fbefeb;
+}
+.lx-balance.negative strong {
+  color: var(--lx-down);
+}
+
+/* 구역 */
+.lx-section {
+  margin-bottom: 30px;
+}
+.lx-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.lx-section-head h2 {
+  font-size: 17px;
+}
+.lx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lx-chips button,
+.lx-kind-chips button {
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  font-size: 12px !important;
+  cursor: pointer;
+}
+.lx-chips button small {
+  color: var(--lx-faint);
+}
+.lx-chips button[aria-pressed="true"],
+.lx-kind-chips button[aria-pressed="true"] {
+  border-color: var(--lx-gold);
+  background: var(--lx-gold-pale);
+  color: var(--lx-gold) !important;
+  font-weight: 700;
+}
+
+/* 물건 카드 */
+.lx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+}
+.lx-card {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.lx-card:hover {
+  border-color: var(--lx-gold);
+}
+.lx-photo {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f4f1ea;
+  color: #cdbf9f;
+}
+.lx-photo-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lx-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.lx-kind {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lx-gold-pale);
+  color: var(--lx-gold);
+  font-size: 11px;
+  font-weight: 700;
+}
+.lx-card-text strong {
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.lx-card-text > small {
+  font-size: 12px;
+  color: var(--lx-faint);
+}
+.lx-prices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.lx-prices > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.lx-prices em {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--lx-faint);
+}
+
+/* 적립·사용 내역 */
+.lx-ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  overflow: hidden;
+}
+.lx-ledger li + li {
+  border-top: 1px solid var(--line);
+}
+.lx-ledger button {
+  display: grid;
+  grid-template-columns: 88px 44px minmax(0, 1fr) auto 130px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 13px !important;
+  cursor: pointer;
+}
+.lx-ledger button:hover {
+  background: #fbfaf6;
+}
+.lx-ledger-date {
+  color: var(--lx-faint);
+  font-variant-numeric: tabular-nums;
+}
+.lx-ledger-type {
+  justify-self: start;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.lx-ledger-type.deposit {
+  background: var(--green-pale);
+  color: var(--green);
+}
+.lx-ledger-type.item {
+  background: var(--lx-gold-pale);
+  color: var(--lx-gold);
+}
+.lx-ledger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lx-ledger-amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.lx-ledger-amount.plus {
+  color: var(--green);
+}
+.lx-ledger-balance {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.lx-ledger-balance.negative {
+  color: var(--lx-down);
+}
+.lx-empty {
+  padding: 36px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  text-align: center;
+  color: var(--lx-faint);
+  font-size: 13px;
+}
+.lx-empty strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.lx-empty p {
+  max-width: 420px;
+  margin: 0 auto;
+  line-height: 1.7;
+}
+.lx-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 50;
+  max-width: calc(100% - 32px);
+  padding: 11px 16px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: white;
+  font-size: 13px;
+  transform: translateX(-50%);
+  box-shadow: 0 10px 30px #1e322633;
+}
+
+/* 시트 */
+.lx-sheet {
+  width: 600px;
+}
+.lx-sheet-body {
+  padding: 26px 28px 24px;
+}
+.lx-sheet form {
+  padding: 0 !important;
+}
+.lx-hint {
+  margin: -4px 0 16px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.lx-form-top {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 17px;
+}
+.lx-form-head {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.lx-photo-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.lx-photo-pick .lx-photo {
+  width: 120px;
+  height: 120px;
+  border: 1px dashed #dccfae;
+}
+.lx-photo-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.lx-photo-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--lx-gold);
+}
+.lx-photo-pick:focus-within .lx-photo {
+  outline: 2px solid var(--lx-gold);
+}
+.lx-kind-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.lx-after {
+  margin-top: 18px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--lx-gold-pale);
+  font-size: 13px;
+  color: var(--ink);
+}
+.lx-after.negative {
+  background: #fbefeb;
+}
+.lx-after.negative strong,
+.lx-after.negative span {
+  color: var(--lx-down);
+}
+.lx-sheet .dialog-footer {
+  align-items: center;
+}
+.lx-delete,
+.lx-confirm {
+  margin-right: auto;
+}
+.lx-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--lx-down);
+}
+.lx-danger {
+  background: var(--lx-down);
+  color: white;
+}
+
+@media (max-width: 760px) {
+  .lx-page .page-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lx-actions .button {
+    flex: 1;
+    justify-content: center;
+  }
+  .lx-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lx-balance {
+    grid-column: 1 / -1;
+  }
+  .lx-balance strong {
+    font-size: 26px;
+  }
+  .lx-stat strong {
+    font-size: 17px;
+  }
+  .lx-grid {
+    grid-template-columns: 1fr;
+  }
+  .lx-photo {
+    width: 88px;
+    height: 88px;
+  }
+  .lx-ledger button {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "type label amount"
+      "date date balance";
+    gap: 4px 10px;
+  }
+  .lx-ledger-date {
+    grid-area: date;
+    font-size: 12px;
+  }
+  .lx-ledger-type {
+    grid-area: type;
+  }
+  .lx-ledger-label {
+    grid-area: label;
+  }
+  .lx-ledger-amount {
+    grid-area: amount;
+  }
+  .lx-ledger-balance {
+    grid-area: balance;
+    font-size: 12px;
+  }
+  .lx-sheet-body {
+    padding: 22px 18px 18px;
+  }
+  .lx-form-top {
+    flex-direction: column;
+    align-items: center;
+  }
+  .lx-form-head {
+    width: 100%;
+  }
+}

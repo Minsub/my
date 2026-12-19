@@ -199,10 +199,12 @@ export const commandGuide = {
   // meal_update·meal_delete는 웹 전용이다. MCP는 추가·조회만 연다.
   // asset_save_owner·asset_save_buy_plan·asset_*_real_estate·wine_share_*는 웹 전용이라 MCP 도구 목록에 없다(contracts.ts의 webOnlyCommands).
   // 냉장고도 넣기·조회만 연다. 빼기·되돌리기·칸 옮기기·이름 고치기는 웹 전용이다.
+  // 명품(luxury_*)은 모두 웹 전용이다.
 } satisfies Record<
   Exclude<
     Operation,
     | `family_${string}`
+    | `luxury_${string}`
     | "fridge_remove"
     | "fridge_restore"
     | "fridge_move"

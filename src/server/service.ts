@@ -27,6 +27,15 @@ import {
   updateFridgeItem,
 } from "./fridge";
 import { fridgeKindLabels, fridgePlaceLabels } from "@/lib/fridge";
+import {
+  createLuxuryDeposit,
+  createLuxuryItem,
+  deleteLuxuryDeposit,
+  deleteLuxuryItem,
+  updateLuxuryDeposit,
+  updateLuxuryItem,
+} from "./luxury";
+import { luxuryWon } from "@/lib/luxury";
 import { createWineShare, revokeWineShare } from "./wine-shares";
 import { releaseForStockDrop, setWinePlacement } from "./wine-placements";
 import type { Actor, BeanPrice, Snapshot } from "@/lib/types";
@@ -826,6 +835,42 @@ export async function execute(
         const item = await updateFridgeItem(client, actor, command.input);
         result = item;
         label = `냉장고 ${item.name}(${fridgeKindLabels[item.kind]}) 고침`;
+        break;
+      }
+      case "luxury_item_create": {
+        const item = await createLuxuryItem(client, actor, command.input);
+        result = item;
+        label = `명품 ${item.name} ${luxuryWon(item.price)} 기록`;
+        break;
+      }
+      case "luxury_item_update": {
+        const item = await updateLuxuryItem(client, actor, command.input);
+        result = item;
+        label = `명품 ${item.name} 고침`;
+        break;
+      }
+      case "luxury_item_delete": {
+        const removed = await deleteLuxuryItem(client, actor, command.input);
+        result = removed;
+        label = `명품 ${removed.name} 삭제`;
+        break;
+      }
+      case "luxury_deposit_create": {
+        const deposit = await createLuxuryDeposit(client, actor, command.input);
+        result = deposit;
+        label = `명품 적립 ${luxuryWon(deposit.amount)}`;
+        break;
+      }
+      case "luxury_deposit_update": {
+        const deposit = await updateLuxuryDeposit(client, actor, command.input);
+        result = deposit;
+        label = `명품 적립 ${deposit.deposited_on} 고침`;
+        break;
+      }
+      case "luxury_deposit_delete": {
+        const deposit = await deleteLuxuryDeposit(client, actor, command.input);
+        result = deposit;
+        label = `명품 적립 ${deposit.deposited_on} ${luxuryWon(deposit.amount)} 삭제`;
         break;
       }
       case "family_invite": {

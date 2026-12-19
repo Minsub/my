@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
   Coffee,
   CookingPot,
+  Gem,
   Refrigerator,
   Timer,
   Wine,
@@ -97,6 +98,13 @@ export const hobbyMenus: HubItem[] = [
     description:
       "냉장·냉동실에 있는 재료와 그걸로 해먹을 집밥을 한 화면에서 봅니다.",
     icon: Refrigerator,
+  },
+  {
+    path: "/hobby/luxury",
+    title: "명품",
+    description:
+      "해마다 적립하는 돈으로 산 귀금속·가방과 남은 돈, 지금 시세를 기록합니다.",
+    icon: Gem,
   },
   {
     path: "/hobby/clock",

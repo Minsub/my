@@ -19,6 +19,12 @@ import {
   fridgeKinds,
   fridgePlaces,
 } from "./fridge";
+import {
+  LUXURY_AMOUNT_MAX,
+  LUXURY_KIND_MAX,
+  LUXURY_MEMO_MAX,
+  LUXURY_NAME_MAX,
+} from "./luxury";
 import { COFFEE_MAX_PRICES } from "./coffee";
 import {
   CELLAR_SHELF_CAPACITY,
@@ -84,6 +90,21 @@ const fridgeRef = { id, expected_version: version };
 const fridgePlace = z.enum(fridgePlaces);
 const fridgeName = z.string().trim().min(1).max(FRIDGE_NAME_MAX);
 const fridgeKind = z.enum(fridgeKinds);
+// 명품 기록. 날짜는 꼭 받는다(오래전에 산 물건도 적는다). 현재가는 비워둘 수 있다.
+const luxuryRef = { id, expected_version: version };
+const luxuryAmount = z.number().int().min(0).max(LUXURY_AMOUNT_MAX);
+const luxuryItem = {
+  bought_on: z.iso.date(),
+  name: z.string().trim().min(1).max(LUXURY_NAME_MAX),
+  kind: z.string().trim().min(1).max(LUXURY_KIND_MAX),
+  price: luxuryAmount,
+  current_price: luxuryAmount.nullable().default(null),
+};
+const luxuryDeposit = {
+  deposited_on: z.iso.date(),
+  amount: luxuryAmount.min(1),
+  memo: z.string().trim().max(LUXURY_MEMO_MAX).default(""),
+};
 const bean = {
   brand_id: id,
   name,
@@ -461,6 +482,16 @@ export const commandSchemas = {
   fridge_update: z
     .object({ ...key, ...fridgeRef, name: fridgeName, kind: fridgeKind })
     .strict(),
+  luxury_item_create: z.object({ ...key, ...luxuryItem }).strict(),
+  luxury_item_update: z
+    .object({ ...key, ...luxuryRef, ...luxuryItem })
+    .strict(),
+  luxury_item_delete: z.object({ ...key, ...luxuryRef }).strict(),
+  luxury_deposit_create: z.object({ ...key, ...luxuryDeposit }).strict(),
+  luxury_deposit_update: z
+    .object({ ...key, ...luxuryRef, ...luxuryDeposit })
+    .strict(),
+  luxury_deposit_delete: z.object({ ...key, ...luxuryRef }).strict(),
   fridge_remove: z
     .object({ ...key, ...fridgeRef, reason: z.enum(["eaten", "wasted"]) })
     .strict(),
@@ -525,6 +556,13 @@ export const commandScopes: Record<Operation, Scope | null> = {
   fridge_move: "meal:write",
   fridge_delete: "meal:write",
   fridge_update: "meal:write",
+  // 명품 적립금은 돈 기록이라 자산 scope를 같이 쓴다(새 scope면 기존 AI 연결을 다시 승인해야 한다).
+  luxury_item_create: "asset:write",
+  luxury_item_update: "asset:write",
+  luxury_item_delete: "asset:write",
+  luxury_deposit_create: "asset:write",
+  luxury_deposit_update: "asset:write",
+  luxury_deposit_delete: "asset:write",
   archive_item: null,
   family_invite: null,
   family_remove: null,
@@ -540,7 +578,14 @@ export const commandScopes: Record<Operation, Scope | null> = {
 // 집밥은 MCP로 추가·조회만 연다. 고치기·지우기는 웹 화면에서 한다.
 // 냉장고도 넣기(fridge_add)와 조회만 연다. 장을 봐 온 것을 말로 한 번에 넣는 일이라 도구로 받는다.
 // 빼기·되돌리기·칸 옮기기·이름 고치기는 냉장고 앞에서 타일을 보고 하는 일이라 웹 화면에 둔다.
+// 명품은 사진과 함께 화면에서 적는 기록이라 MCP 도구로 열지 않는다.
 export const webOnlyCommands = new Set<Operation>([
+  "luxury_item_create",
+  "luxury_item_update",
+  "luxury_item_delete",
+  "luxury_deposit_create",
+  "luxury_deposit_update",
+  "luxury_deposit_delete",
   "meal_update",
   "meal_delete",
   "fridge_remove",

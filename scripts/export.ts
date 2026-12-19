@@ -5,12 +5,19 @@ import { dirname } from "node:path";
 import { query, getPool } from "../src/server/db";
 import { actorForUser } from "../src/server/security";
 import { snapshot } from "../src/server/service";
+import { listLuxury } from "../src/server/luxury";
 async function main() {
   const [user] = await query('SELECT id FROM "user" WHERE lower(email)=$1', [
     process.env.OWNER_EMAIL?.toLowerCase(),
   ]);
   if (!user) throw Error("Owner account not found");
-  const data = await snapshot(await actorForUser(user.id, "web"));
+  const actor = await actorForUser(user.id, "web");
+  const data = await snapshot(actor);
+  const luxury = await listLuxury(actor);
+  const luxuryPhotos = await query(
+    "SELECT p.item_id,encode(p.content,'base64') image_base64,p.content_hash,p.updated_at FROM luxury_item_photos p JOIN luxury_items i ON i.id=p.item_id WHERE i.household_id=$1",
+    [data.household.id],
+  );
   const photos = await query(
     "SELECT p.wine_id,encode(p.content,'base64') image_base64,p.content_hash,p.updated_at FROM wine_photos p JOIN wines w ON w.id=p.wine_id WHERE w.household_id=$1",
     [data.household.id],
@@ -32,6 +39,8 @@ async function main() {
         data,
         photos,
         brand_photos: brandPhotos,
+        luxury,
+        luxury_photos: luxuryPhotos,
       },
       null,
       2,

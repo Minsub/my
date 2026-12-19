@@ -58,6 +58,7 @@ export default async function Page({
       "/hobby/meals",
       "/hobby/fridge",
       "/hobby/fridge/view",
+      "/hobby/luxury",
       "/hobby/clock",
       "/hobby/clock/view",
       "/hobby/clock/settings",
