@@ -250,6 +250,10 @@
   background: var(--green-pale);
   color: var(--green);
 }
+.lx-ledger-type.deduct {
+  background: #fbefeb;
+  color: var(--lx-down);
+}
 .lx-ledger-type.item {
   background: var(--lx-gold-pale);
   color: var(--lx-gold);
@@ -364,6 +368,39 @@
 }
 .lx-photo-pick:focus-within .lx-photo {
   outline: 2px solid var(--lx-gold);
+}
+.lx-sign {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.lx-sign button {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lx-sign button small {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--lx-faint);
+}
+.lx-sign button[aria-checked="true"] {
+  border-color: var(--green);
+  background: var(--green-pale);
+  color: var(--green) !important;
+}
+.lx-sign button.minus[aria-checked="true"] {
+  border-color: var(--lx-down);
+  background: #fbefeb;
+  color: var(--lx-down) !important;
 }
 .lx-kind-chips {
   display: flex;

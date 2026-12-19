@@ -100,9 +100,15 @@ const luxuryItem = {
   price: luxuryAmount,
   current_price: luxuryAmount.nullable().default(null),
 };
+// 적립 표의 금액은 양수면 적립, 음수면 차감이다(0원은 받지 않는다).
 const luxuryDeposit = {
   deposited_on: z.iso.date(),
-  amount: luxuryAmount.min(1),
+  amount: z
+    .number()
+    .int()
+    .min(-LUXURY_AMOUNT_MAX)
+    .max(LUXURY_AMOUNT_MAX)
+    .refine((n) => n !== 0, "0원은 적을 수 없습니다."),
   memo: z.string().trim().max(LUXURY_MEMO_MAX).default(""),
 };
 const bean = {

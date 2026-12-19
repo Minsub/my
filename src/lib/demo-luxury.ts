@@ -38,6 +38,13 @@ export const demoLuxury = (): LuxuryState => ({
   ],
   deposits: [
     {
+      id: "demo-dp-3",
+      deposited_on: "2026-06-15",
+      amount: -300000,
+      memo: "목걸이 수선비로 꺼내 씀",
+      version: 1,
+    },
+    {
       id: "demo-dp-2",
       deposited_on: "2026-01-01",
       amount: 5000000,

@@ -35,7 +35,7 @@ import {
   updateLuxuryDeposit,
   updateLuxuryItem,
 } from "./luxury";
-import { luxuryWon } from "@/lib/luxury";
+import { luxuryDepositLabel, luxuryWon } from "@/lib/luxury";
 import { createWineShare, revokeWineShare } from "./wine-shares";
 import { releaseForStockDrop, setWinePlacement } from "./wine-placements";
 import type { Actor, BeanPrice, Snapshot } from "@/lib/types";
@@ -858,19 +858,19 @@ export async function execute(
       case "luxury_deposit_create": {
         const deposit = await createLuxuryDeposit(client, actor, command.input);
         result = deposit;
-        label = `명품 적립 ${luxuryWon(deposit.amount)}`;
+        label = `명품 ${luxuryDepositLabel(deposit)} ${luxuryWon(Math.abs(deposit.amount))}`;
         break;
       }
       case "luxury_deposit_update": {
         const deposit = await updateLuxuryDeposit(client, actor, command.input);
         result = deposit;
-        label = `명품 적립 ${deposit.deposited_on} 고침`;
+        label = `명품 ${luxuryDepositLabel(deposit)} ${deposit.deposited_on} 고침`;
         break;
       }
       case "luxury_deposit_delete": {
         const deposit = await deleteLuxuryDeposit(client, actor, command.input);
         result = deposit;
-        label = `명품 적립 ${deposit.deposited_on} ${luxuryWon(deposit.amount)} 삭제`;
+        label = `명품 ${luxuryDepositLabel(deposit)} ${deposit.deposited_on} ${luxuryWon(Math.abs(deposit.amount))} 삭제`;
         break;
       }
       case "family_invite": {

@@ -36,15 +36,20 @@ export type LuxuryDeposit = {
 };
 export type LuxuryState = { items: LuxuryItem[]; deposits: LuxuryDeposit[] };
 
+// 적립 표의 음수 금액은 차감이다. 적립과 차감을 나눠 합한다.
+export const luxuryDepositLabel = (d: { amount: number }) =>
+  d.amount < 0 ? "차감" : "적립";
 export function luxurySummary({ items, deposits }: LuxuryState) {
-  const deposited = deposits.reduce((s, d) => s + d.amount, 0);
+  const deposited = deposits.reduce((s, d) => s + Math.max(d.amount, 0), 0);
+  const deducted = deposits.reduce((s, d) => s - Math.min(d.amount, 0), 0);
   const spent = items.reduce((s, i) => s + i.price, 0);
   // 현재가를 안 적은 물건은 산 가격으로 본다.
   const value = items.reduce((s, i) => s + (i.current_price ?? i.price), 0);
   return {
     deposited,
+    deducted,
     spent,
-    balance: deposited - spent,
+    balance: deposited - deducted - spent,
     value,
     gain: value - spent,
   };

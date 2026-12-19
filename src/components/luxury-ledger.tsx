@@ -7,6 +7,7 @@ import {
   LUXURY_MEMO_MAX,
   LUXURY_NAME_MAX,
   LUXURY_YEARLY_DEPOSIT,
+  luxuryDepositLabel,
   luxuryKindSuggestions,
   luxuryLedger,
   luxuryPhotoUrl,
@@ -411,19 +412,33 @@ function DepositSheet({
   onSaved: (text: string) => void;
 }) {
   const key = useRef(crypto.randomUUID());
+  // 적립 표의 음수 금액이 차감이다. 화면에서는 적립/차감을 고르고 금액은 양수로 적는다.
+  const yearMemo = `${today().slice(0, 4)}년 적립`;
+  const [minus, setMinus] = useState((deposit?.amount ?? 1) < 0);
   const [on, setOn] = useState(deposit?.deposited_on ?? today());
   const [amount, setAmount] = useState(
-    amountText(deposit?.amount ?? LUXURY_YEARLY_DEPOSIT),
+    amountText(Math.abs(deposit?.amount ?? LUXURY_YEARLY_DEPOSIT)),
   );
-  const [memo, setMemo] = useState(
-    deposit?.memo ?? `${today().slice(0, 4)}년 적립`,
-  );
+  const [memo, setMemo] = useState(deposit?.memo ?? yearMemo);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const value = parseLuxuryAmount(amount);
-  const valid = /^\d{4}-\d{2}-\d{2}$/.test(on) && value !== null && value > 0;
+  const parsed = parseLuxuryAmount(amount);
+  const value =
+    parsed === null || parsed === 0 ? null : minus ? -parsed : parsed;
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(on) && value !== null;
   const after =
     value === null ? null : balance - (deposit?.amount ?? 0) + value;
+  const word = minus ? "차감" : "적립";
+  // 새로 적을 때 기본 메모("2026년 적립")·기본 금액(500만원)은 차감으로 바꾸면 비우고, 적립으로 돌아오면 되살린다.
+  const pick = (next: boolean) => {
+    setMinus(next);
+    if (deposit) return;
+    if (next && memo === yearMemo) setMemo("");
+    if (!next && memo === "") setMemo(yearMemo);
+    const yearly = amountText(LUXURY_YEARLY_DEPOSIT);
+    if (next && amount === yearly) setAmount("");
+    if (!next && amount === "") setAmount(yearly);
+  };
 
   async function run(
     operation: Operation,
@@ -449,27 +464,51 @@ function DepositSheet({
       run(
         "luxury_deposit_update",
         { ...input, id: deposit.id, expected_version: deposit.version },
-        "적립 기록을 고쳤어요.",
+        `${word} 기록을 고쳤어요.`,
       );
     else
-      run("luxury_deposit_create", input, `${luxuryWon(value!)} 적립했어요.`);
+      run(
+        "luxury_deposit_create",
+        input,
+        `${luxuryWon(Math.abs(value!))} ${word}했어요.`,
+      );
   };
 
   return (
     <Sheet
       eyebrow={deposit ? "LUXURY / DEPOSIT EDIT" : "LUXURY / DEPOSIT"}
-      title={deposit ? "적립 고치기" : "적립"}
+      title={deposit ? `${word} 고치기` : `${word}`}
       busy={busy}
       onClose={onClose}
     >
       <form className="lx-form" onSubmit={submit}>
+        <div className="lx-sign" role="radiogroup" aria-label="적립 또는 차감">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!minus}
+            onClick={() => pick(false)}
+          >
+            적립 <small>+ 더하기</small>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={minus}
+            className="minus"
+            onClick={() => pick(true)}
+          >
+            차감 <small>− 빼기</small>
+          </button>
+        </div>
         <p className="lx-hint">
-          해마다 정한 금액을 직접 적립합니다. 쓰지 않은 돈은 다음 해로
-          이어집니다.
+          {minus
+            ? "적립금에서 따로 빼야 할 돈을 적습니다. 물건을 산 것은 구매 기록으로 적어주세요."
+            : "해마다 정한 금액을 직접 적립합니다. 쓰지 않은 돈은 다음 해로 이어집니다."}
         </p>
         <div className="form-fields">
           <label className="field">
-            <span>적립한 날</span>
+            <span>{word}한 날</span>
             <input
               type="date"
               value={on}
@@ -478,7 +517,7 @@ function DepositSheet({
             />
           </label>
           <label className="field">
-            <span>금액 (원)</span>
+            <span>{word} 금액 (원)</span>
             <input
               inputMode="numeric"
               value={amount}
@@ -486,8 +525,8 @@ function DepositSheet({
               onChange={(e) => setAmount(e.target.value)}
             />
             <small>
-              {value !== null && value > 0
-                ? luxuryWon(value)
+              {value !== null
+                ? signedWon(value)
                 : "1원 이상 숫자로 적어주세요."}
             </small>
           </label>
@@ -498,7 +537,7 @@ function DepositSheet({
             <input
               value={memo}
               maxLength={LUXURY_MEMO_MAX}
-              placeholder="예: 2027년 적립"
+              placeholder={minus ? "예: 수선비로 꺼내 씀" : "예: 2027년 적립"}
               onChange={(e) => setMemo(e.target.value)}
             />
           </label>
@@ -517,7 +556,7 @@ function DepositSheet({
                 run(
                   "luxury_deposit_delete",
                   { id: deposit.id, expected_version: deposit.version },
-                  "적립 기록을 지웠어요.",
+                  `${luxuryDepositLabel(deposit)} 기록을 지웠어요.`,
                 )
               }
             />
@@ -627,7 +666,7 @@ export function LuxuryLedger({ demo = false }: { demo?: boolean }) {
             className="button secondary"
             onClick={() => setEditingDeposit("new")}
           >
-            <PiggyBank size={16} /> 적립
+            <PiggyBank size={16} /> 적립·차감
           </button>
           <button
             className="button primary"
@@ -650,8 +689,10 @@ export function LuxuryLedger({ demo = false }: { demo?: boolean }) {
               <span>남은 돈</span>
               <strong>{balanceWon(summary.balance)}</strong>
               <small>
-                적립 {luxuryWon(summary.deposited)} − 구매{" "}
-                {luxuryWon(summary.spent)}
+                적립 {luxuryWon(summary.deposited)}
+                {summary.deducted > 0 &&
+                  ` − 차감 ${luxuryWon(summary.deducted)}`}{" "}
+                − 구매 {luxuryWon(summary.spent)}
               </small>
             </div>
             <div className="lx-stat">
@@ -763,12 +804,16 @@ export function LuxuryLedger({ demo = false }: { demo?: boolean }) {
                       <span className="lx-ledger-date">
                         {dateLabel(r.date)}
                       </span>
-                      <span className={`lx-ledger-type ${r.type}`}>
-                        {r.type === "deposit" ? "적립" : "구매"}
+                      <span
+                        className={`lx-ledger-type ${r.type === "deposit" && r.amount < 0 ? "deduct" : r.type}`}
+                      >
+                        {r.type === "deposit"
+                          ? luxuryDepositLabel(r.deposit)
+                          : "구매"}
                       </span>
                       <span className="lx-ledger-label">
                         {r.type === "deposit"
-                          ? r.deposit.memo || "적립"
+                          ? r.deposit.memo || luxuryDepositLabel(r.deposit)
                           : `${r.item.name} · ${r.item.kind}`}
                       </span>
                       <span

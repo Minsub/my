@@ -114,7 +114,7 @@ UI 숨김은 보안 검사가 아니다. 쿠키 기반 변경은 sameOrigin, 모
 
 ## 명품
 
-`/hobby/luxury`는 025 migration의 `luxury_deposits`·`luxury_items`·`luxury_item_photos`를 전용 `GET /api/luxury`로 읽고 공통 `POST /api/commands`(`luxury_*`)로 쓴다. 남은 돈은 저장하지 않고 적립 합계 − 산 가격 합계로 계산한다. 새 scope 없이 `asset:*`를 같이 쓰고, `luxury_*`는 모두 `webOnlyCommands`라 MCP 도구가 없다. 사진은 커피 브랜드 사진과 같은 방식(`/api/luxury/{id}/photo`, 물건 version 확인, `normalizePhoto`)이다. 자세한 규칙은 [명품 문서](luxury/README.md).
+`/hobby/luxury`는 025·026 migration의 `luxury_deposits`·`luxury_items`·`luxury_item_photos`를 전용 `GET /api/luxury`로 읽고 공통 `POST /api/commands`(`luxury_*`)로 쓴다. 남은 돈은 저장하지 않고 적립·차감 합계(차감은 음수 금액) − 산 가격 합계로 계산한다. 새 scope 없이 `asset:*`를 같이 쓰고, `luxury_*`는 모두 `webOnlyCommands`라 MCP 도구가 없다. 사진은 커피 브랜드 사진과 같은 방식(`/api/luxury/{id}/photo`, 물건 version 확인, `normalizePhoto`)이다. 자세한 규칙은 [명품 문서](luxury/README.md).
 
 ## 가계부 원본 파일
 
