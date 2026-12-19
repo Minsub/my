@@ -245,6 +245,122 @@
   color: #9aa392;
   font-weight: 400;
 }
+/* 부동산은 구성원이 아니라 공간 전체의 값이다. 구성원 줄과 점선으로 나누고 이름을 눌러 월별 입력 창을 연다. */
+.asset-kpi-owners li.asset-kpi-realty {
+  border-top: 1px dashed #d6dccd;
+  padding-top: 9px;
+}
+.asset-kpi-realty button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.asset-kpi-realty button svg {
+  color: var(--muted);
+}
+.asset-kpi-realty button:hover {
+  text-decoration: underline;
+}
+.asset-kpi-realty-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  border: 1px dashed #c3cfb8;
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: none;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.asset-kpi-realty-add:hover {
+  color: var(--ink);
+  border-color: #8b5e3c;
+}
+.asset-realty-dialog {
+  width: min(520px, 100%);
+}
+/* 입력 칸은 form이라 공통 기록 창의 form 여백을 받는다. 이 창은 바깥 body가 여백을 갖는다. */
+.asset-realty-dialog form {
+  padding: 0;
+}
+.asset-realty-dialog form > p {
+  margin-bottom: 0;
+}
+.asset-realty-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: -4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.asset-realty-preview strong {
+  font-size: 17px;
+  color: var(--ink);
+}
+.asset-realty-history {
+  margin-top: 22px;
+  border-top: 1px solid #e3e8dc;
+  padding-top: 14px;
+}
+.asset-realty-history h3 {
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.asset-realty-history ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.asset-realty-history li {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.asset-realty-history li.selected {
+  background: #f1f4ec;
+}
+.asset-realty-history li span {
+  color: var(--muted);
+}
+.asset-realty-history li em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+.asset-realty-history li em.flat {
+  color: #9aa392;
+  font-weight: 400;
+}
+.asset-realty-history li div {
+  display: flex;
+  gap: 2px;
+}
+.asset-realty-history .icon-button {
+  width: 32px;
+  height: 32px;
+}
 /* 국내 시세 표기 관행을 따른다. 증가는 빨강, 하락은 파랑이다. */
 .asset-page .up {
   color: #c4362f;

@@ -197,7 +197,7 @@ export const commandGuide = {
       "장 봐왔어. 두부, 대파, 돼지고기는 냉장실에 넣고 냉동만두는 냉동실에 넣어줘.",
   },
   // meal_update·meal_delete는 웹 전용이다. MCP는 추가·조회만 연다.
-  // asset_save_owner·asset_save_buy_plan·wine_share_*는 웹 전용이라 MCP 도구 목록에 없다(contracts.ts의 webOnlyCommands).
+  // asset_save_owner·asset_save_buy_plan·asset_*_real_estate·wine_share_*는 웹 전용이라 MCP 도구 목록에 없다(contracts.ts의 webOnlyCommands).
   // 냉장고도 넣기·조회만 연다. 빼기·되돌리기·칸 옮기기·이름 고치기는 웹 전용이다.
 } satisfies Record<
   Exclude<
@@ -211,6 +211,8 @@ export const commandGuide = {
     | "archive_item"
     | "asset_save_owner"
     | "asset_save_buy_plan"
+    | "asset_save_real_estate"
+    | "asset_delete_real_estate"
     | "wine_share_create"
     | "wine_share_revoke"
     | "wine_delete"
@@ -307,7 +309,7 @@ export const readGuide: Record<string, Entry> = {
   asset_get_summary: {
     title: "자산 현황 요약",
     description:
-      "최신 기간의 자산 구성과 직전 기간 대비 증감을 조회합니다. 자산그룹·상위그룹·통화·위험 기준으로 볼 수 있습니다.",
+      "최신 기간의 자산 구성과 직전 기간 대비 증감을 조회합니다. 자산그룹·상위그룹·통화·위험 기준으로 볼 수 있습니다. 전체 합계에는 웹에서 월마다 적는 부동산 순자산(원화·안전)이 들어가고, 구성원 한 명을 고르면 빠집니다.",
     input:
       "선택: owner_id(생략하면 전체 합계), axis(group/parent/currency/risk), period(month/year).",
     result:
@@ -317,7 +319,7 @@ export const readGuide: Record<string, Entry> = {
   asset_list_snapshots: {
     title: "자산 시계열 조회",
     description:
-      "기간별 자산 추이를 조회합니다. 한 기간에 기록이 여러 건이면 그 기간의 최신 기록을 쓰고, 기록이 없는 소유자는 직전 기록을 이어 씁니다.",
+      "기간별 자산 추이를 조회합니다. 한 기간에 기록이 여러 건이면 그 기간의 최신 기록을 쓰고, 기록이 없는 소유자는 직전 기록을 이어 씁니다. 전체 합계에는 부동산 순자산이 가상의 소유자 real_estate로 들어갑니다.",
     input: "선택: owner_id, axis, period(month/year), from, to.",
     result: "points(기간별 총액·묶음별 금액·carried·as_of).",
     example: "올해 자산 추이를 상위그룹 기준으로 보여줘.",

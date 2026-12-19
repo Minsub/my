@@ -358,6 +358,20 @@ export const commandSchemas = {
       "바꿀 값을 하나 이상 보내주세요.",
     ),
   asset_delete_snapshot: z.object({ ...key, id }).strict(),
+  // 부동산 순자산(현재가 - 대출) 한 달 값. 구성원과 무관한 공간 전체의 값이며 같은 달은 한 건이다.
+  // 0원은 "이 달부터 없음"이다. 기록 없는 달은 직전 값을 이어 쓰므로 처분했으면 0원으로 끊는다.
+  asset_save_real_estate: z
+    .object({
+      ...key,
+      month: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "월은 YYYY-MM으로 적어주세요."),
+      amount: krwAmount,
+      // 그 달 기록이 없을 때는 null이다. 이미 있는 달을 null로 덮어쓰면 거부한다.
+      expected_version: version.nullable().default(null),
+    })
+    .strict(),
+  asset_delete_real_estate: z.object({ ...key, id }).strict(),
   // 분할매수 전략 한 그룹(월급·현금)을 통째로 저장한다. 종목 목록은 매번 교체한다.
   asset_save_buy_plan: z
     .object({
@@ -498,6 +512,8 @@ export const commandScopes: Record<Operation, Scope | null> = {
   asset_record_snapshot: "asset:write",
   asset_update_item: "asset:write",
   asset_delete_snapshot: "asset:write",
+  asset_save_real_estate: "asset:write",
+  asset_delete_real_estate: "asset:write",
   asset_save_buy_plan: "asset:write",
   meal_create: "meal:write",
   meal_update: "meal:write",
@@ -518,6 +534,7 @@ export const commandScopes: Record<Operation, Scope | null> = {
 // 자산 소유자는 공간 안의 라벨이라 AI가 임의로 만들면 같은 사람이 두 이름으로 갈린다.
 // 웹의 "소유자 추가"에서만 만들고, MCP는 없는 이름을 만나면 그 화면을 안내한다.
 // 분할매수 전략은 사람이 화면에서 비중을 맞춰 정하는 값이라 AI 도구로 열지 않는다.
+// 부동산 순자산은 사람이 시세와 대출 잔액을 보고 한 달에 한 번 화면에서 적는 값이라 웹에서만 받는다.
 // 와인 목록 공유는 공개 링크를 만드는 일이라 사람이 화면에서 목록을 보고 정한다.
 // 와인 삭제는 기록까지 지워 되돌릴 수 없으므로 사람이 상세 화면에서 확인하고 실행한다.
 // 집밥은 MCP로 추가·조회만 연다. 고치기·지우기는 웹 화면에서 한다.
@@ -533,6 +550,8 @@ export const webOnlyCommands = new Set<Operation>([
   "fridge_update",
   "asset_save_owner",
   "asset_save_buy_plan",
+  "asset_save_real_estate",
+  "asset_delete_real_estate",
   "wine_share_create",
   "wine_share_revoke",
   "wine_delete",

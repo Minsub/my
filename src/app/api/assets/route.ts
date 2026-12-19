@@ -46,6 +46,7 @@ export async function GET(request: Request) {
                 range: q.get("range") ?? undefined,
                 from: q.get("from") ?? undefined,
                 to: q.get("to") ?? undefined,
+                realty: q.get("realty") ?? undefined,
               });
     return Response.json(data, {
       headers: { "Cache-Control": "private, no-store" },

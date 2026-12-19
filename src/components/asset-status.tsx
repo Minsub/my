@@ -12,6 +12,7 @@ import {
   History,
   Upload,
   UserPlus,
+  Pencil,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -32,7 +33,10 @@ import {
   assetStockBoardDefs,
   assetStockProfitTotal,
   findAssetGroup,
+  isRealEstateBucket,
   naverStockSearchUrl,
+  realEstateGroup,
+  realEstateOwnerId,
   periodLabel,
   type AssetAxis,
   type AssetPeriod,
@@ -47,6 +51,7 @@ import { AssetPie, AssetTreemap, assetColor } from "./asset-chart";
 import { AssetTrendView } from "./asset-trend-view";
 import { AssetDetail, type AssetDetailTarget } from "./asset-detail";
 import { AssetUpload } from "./asset-upload";
+import { AssetRealEstateDialog } from "./asset-real-estate";
 import { RecordForm, type FormSpec } from "./record-form";
 import type { Operation } from "@/lib/contracts";
 import { demoAssetOverview, demoAssetItems } from "@/lib/demo-assets";
@@ -104,6 +109,7 @@ export function AssetStatus({
   const [detail, setDetail] = useState<AssetDetailTarget | null>(null);
   const [stockKey, setStockKey] = useState<string | null>(null);
   const [upload, setUpload] = useState(false);
+  const [realty, setRealty] = useState(false);
   const [hide, setHide] = useState(readHideAmounts);
   const toggleHide = (next: boolean) => {
     setHide(next);
@@ -121,6 +127,8 @@ export function AssetStatus({
     ? (params.get("period") as AssetPeriod) || "month"
     : "month";
   const axis = (params.get("axis") as AssetAxis) || "group";
+  // 부동산 가리기는 자산추이에만 있다. 현황은 종합 보기면 늘 부동산을 더한다.
+  const hideRealty = trend && params.get("realty") === "hide";
   const range = (params.get("range") as AssetRange) || "1y";
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(query);
@@ -142,6 +150,7 @@ export function AssetStatus({
   const fetchQuery = (q: URLSearchParams) => {
     if (!trend) {
       q.delete("period");
+      q.delete("realty");
       q.set("range", "1y");
     } else if (!q.get("range")) q.set("range", "1y");
     return q;
@@ -181,7 +190,11 @@ export function AssetStatus({
     setToast(text);
     window.setTimeout(() => setToast(""), 5000);
   };
-  async function save(operation: Operation, input: Record<string, unknown>) {
+  async function save(
+    operation: Operation,
+    input: Record<string, unknown>,
+    message = "자산 기록을 저장했습니다.",
+  ) {
     if (demo)
       throw Error(
         "둘러보기 화면에서는 저장하지 않습니다. 로그인 후 이용해주세요.",
@@ -194,7 +207,7 @@ export function AssetStatus({
     const body = await r.json();
     if (!r.ok) throw Error(body.error?.message ?? "저장하지 못했습니다.");
     setRevision((n) => n + 1);
-    inform("자산 기록을 저장했습니다.");
+    inform(message);
   }
   const open = (spec: FormSpec) => {
     if (demo) {
@@ -215,6 +228,8 @@ export function AssetStatus({
   // 둘러보기에서도 창은 연다. CSV 규격을 보여주는 것이 이 화면의 설명이고,
   // 저장은 save()가 막으므로 창 안에서 그 이유를 읽는 편이 낫다.
   const openUpload = () => setUpload(true);
+  // 부동산 순자산 입력 창. 둘러보기에서도 연다. 저장은 save()가 막고 창 안에 이유가 뜬다.
+  const openRealty = () => setRealty(true);
   const activeOwners = data?.owners.filter((o) => o.active) ?? [];
   // 현재 자산을 글로 복사한다. 화면의 구성원 필터와 무관하게 늘 전체 구성원 합계의 최신 기간이다.
   // 종합을 보고 있으면 받은 값을 그대로 쓰고, 한 사람을 보고 있으면 종합을 한 번 더 받는다.
@@ -231,10 +246,21 @@ export function AssetStatus({
   async function copyAssets() {
     const text = loadAll().then((all) => {
       if (!all.summaries.group) throw Error("복사할 자산 기록이 없습니다.");
+      const realtyAsOf = all.realEstate.included
+        ? all.timelines.group
+            .filter((p) => p.total > 0)
+            .at(-1)
+            ?.owners.find((o) => o.owner_id === realEstateOwnerId)?.as_of
+        : undefined;
       return assetStatusText({
         summary: all.summaries.group,
         stocks: all.stocks,
-        owners: all.ownerTotals,
+        owners: [
+          ...all.ownerTotals,
+          ...(realtyAsOf
+            ? [{ name: realEstateGroup.name, as_of: realtyAsOf.slice(0, 7) }]
+            : []),
+        ],
         hide,
       });
     });
@@ -266,6 +292,14 @@ export function AssetStatus({
       )}
       {form && (
         <RecordForm spec={form} onClose={() => setForm(null)} onSave={save} />
+      )}
+      {realty && data && (
+        <AssetRealEstateDialog
+          records={data.realEstate.records}
+          hide={hide}
+          onClose={() => setRealty(false)}
+          onSave={save}
+        />
       )}
       {upload && (
         <AssetUpload
@@ -439,6 +473,20 @@ export function AssetStatus({
           </div>
         )}
         {axisChips}
+        {/* 부동산은 구성원에 속하지 않아 종합 보기에만 들어간다. 큰 금액이 한 번에 더해져
+            금융자산의 흐름이 눌려 보이므로 추이에서 뺄 수 있게 한다. */}
+        {trend && owner === "all" && data.realEstate.records.length > 0 && (
+          <label className="asset-hide-toggle">
+            <input
+              type="checkbox"
+              checked={hideRealty}
+              onChange={(e) =>
+                update({ realty: e.target.checked ? "hide" : "" })
+              }
+            />
+            부동산 가리기
+          </label>
+        )}
         <label className="asset-hide-toggle">
           <input
             type="checkbox"
@@ -480,6 +528,8 @@ export function AssetStatus({
   const share = (n: number, of: number) => assetPct(of > 0 ? n / of : null);
   // compareAt를 주면 서랍이 그 기간(직전 기간)의 원본 항목과 나란히 비교한다.
   const drill = (at: string, bucket: string, compareAt?: string) => {
+    // 부동산은 원본 항목이 없다. 종목 서랍 대신 월별 입력 창을 연다.
+    if (isRealEstateBucket(bucket)) return openRealty();
     const label =
       timeline
         .find((p) => p.period === at)
@@ -497,6 +547,7 @@ export function AssetStatus({
   // 주식 그룹은 카드의 전체 보기와 같은 종목 팝업을 연다. 원본 항목 서랍은
   // 계좌·구성원별로 쪼개져 있어 종목 규모와 비중을 읽기 어렵다.
   const openBucket = (key: string) => {
+    if (isRealEstateBucket(key)) return openRealty();
     const board = axis === "group" && stockBoard(key);
     if (board) setStockKey(board.key);
     else if (summary) drill(summary.period, key);
@@ -568,6 +619,8 @@ export function AssetStatus({
                     data={data}
                     summary={groupSummary}
                     hide={hide}
+                    showRealty={owner === "all"}
+                    onRealty={openRealty}
                   />
                   <section className="panel">
                     <div className="section-heading compact">
@@ -661,10 +714,15 @@ function AssetStatusKpis({
   data,
   summary,
   hide,
+  showRealty,
+  onRealty,
 }: {
   data: AssetOverview;
   summary: AssetSummary;
   hide: boolean;
+  // 종합 보기에서만 부동산 줄과 입력 버튼을 보인다.
+  showRealty: boolean;
+  onRealty: () => void;
 }) {
   const mix = data.currencyMix;
   const mixTotal = mix.KRW + mix.USD + mix.NONE;
@@ -672,7 +730,26 @@ function AssetStatusKpis({
   const riskAmount = (key: string) =>
     risk?.rows.find((r) => r.key === key)?.amount ?? 0;
   const riskTotal = risk?.total ?? 0;
-  const ownerSum = data.ownerTotals.reduce((n, o) => n + o.total, 0);
+  // 부동산은 구성원이 아니지만 종합 총자산에 들어가므로 구성원별 칸에 따로 한 줄을 둔다.
+  // 그 줄까지 더해야 칸의 비중 합이 총자산과 맞는다.
+  const realty = (() => {
+    if (!data.realEstate.included) return null;
+    const withData = data.timelines.group.filter((p) => p.total > 0);
+    const now = withData
+      .at(-1)
+      ?.owners.find((o) => o.owner_id === realEstateOwnerId);
+    if (!now) return null;
+    const then = withData
+      .at(-2)
+      ?.owners.find((o) => o.owner_id === realEstateOwnerId);
+    return {
+      month: now.as_of.slice(0, 7),
+      total: now.amount,
+      change: then ? now.amount - then.amount : null,
+    };
+  })();
+  const ownerSum =
+    data.ownerTotals.reduce((n, o) => n + o.total, 0) + (realty?.total ?? 0);
   const share = (n: number, of: number) => assetPct(of > 0 ? n / of : null);
   // 두 값을 비율로 나란히 적고 아래에 막대를 둔다. 나머지(통화 없는 금·미분류)는 막대와 한 줄로만 보인다.
   const pair = (
@@ -743,10 +820,14 @@ function AssetStatusKpis({
         </p>
         {summary.carried.length > 0 && (
           <p className="asset-kpi-sub">
-            {data.ownerTotals
-              .filter((o) => summary.carried.includes(o.owner_id))
-              .map((o) => o.name)
-              .join(", ")}
+            {[
+              ...data.ownerTotals
+                .filter((o) => summary.carried.includes(o.owner_id))
+                .map((o) => o.name),
+              ...(summary.carried.includes(realEstateOwnerId)
+                ? [realEstateGroup.name]
+                : []),
+            ].join(", ")}
             는 직전 기록을 이어 씀
           </p>
         )}
@@ -799,6 +880,35 @@ function AssetStatusKpis({
               </em>
             </li>
           ))}
+          {realty && (
+            <li className="asset-kpi-realty">
+              <span>
+                <button onClick={onRealty} title="부동산 순자산 월별 기록">
+                  {realEstateGroup.name}
+                  <Pencil size={12} aria-hidden />
+                </button>
+                {!hide && <i>{share(realty.total, ownerSum)}</i>}
+              </span>
+              <b>
+                {hide
+                  ? share(realty.total, ownerSum)
+                  : assetCompact(realty.total)}
+              </b>
+              <small>{periodLabel(realty.month)} 입력 · 공동</small>
+              <em className={assetChangeTone(realty.change)}>
+                {assetChangeText(
+                  realty.change,
+                  realty.change === null
+                    ? null
+                    : assetChangeRate(
+                        realty.total,
+                        realty.total - realty.change,
+                      ),
+                  hide,
+                )}
+              </em>
+            </li>
+          )}
         </ul>
         <div className="asset-mix-bar">
           {data.ownerTotals.map((o, i) => (
@@ -810,7 +920,20 @@ function AssetStatusKpis({
               }}
             />
           ))}
+          {realty && (
+            <i
+              style={{
+                width: `${ownerSum > 0 ? (realty.total / ownerSum) * 100 : 0}%`,
+                background: assetColor(realEstateGroup.key),
+              }}
+            />
+          )}
         </div>
+        {showRealty && !realty && (
+          <button className="asset-kpi-realty-add" onClick={onRealty}>
+            <Plus size={13} /> 부동산 순자산 입력
+          </button>
+        )}
       </div>
     </section>
   );
@@ -827,7 +950,7 @@ const riskSides: { risk: AssetRisk | null; key: string; label: string }[] = [
 // 분류 기준을 따른다. 상위 그룹은 한 위험 분류 안에만 있으므로 그 그룹의 위험으로 나눈다.
 const riskOf = (key: string, axis: AssetAxis) =>
   (axis === "parent"
-    ? assetGroups.find((g) => g.parent === key)?.risk
+    ? [...assetGroups, realEstateGroup].find((g) => g.parent === key)?.risk
     : findAssetGroup(key)?.risk) ?? null;
 function AssetRiskBoard({
   summary,

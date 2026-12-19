@@ -472,7 +472,7 @@ export function mcpHandler(actor: Actor) {
           "asset_get_summary",
           {
             description:
-              "최신 기간의 자산 구성과 직전 기간 대비 증감을 조회합니다. owner_id를 생략하면 활성 소유자 전체 합계입니다. axis로 자산그룹·상위그룹·통화·위험 기준을 고릅니다.",
+              "최신 기간의 자산 구성과 직전 기간 대비 증감을 조회합니다. owner_id를 생략하면 활성 소유자 전체 합계에 부동산 순자산(real_estate, 원화·안전, 웹에서 월마다 직접 입력)을 더한 값입니다. owner_id를 주면 부동산은 빠집니다. axis로 자산그룹·상위그룹·통화·위험 기준을 고릅니다.",
             inputSchema: view,
             ...assetScope,
           },
@@ -489,6 +489,8 @@ export function mcpHandler(actor: Actor) {
               cagr: data.cagr,
               currency_mix: data.currencyMix,
               owners: data.ownerTotals,
+              // 부동산은 구성원에 속하지 않아 owners에 없고, 전체 합계에만 real_estate 묶음으로 들어간다.
+              real_estate_included: data.realEstate.included,
               unclassified: data.unclassified,
               rules_version: data.rules_version,
               url: `${appUrl()}/assets/status`,
@@ -499,7 +501,7 @@ export function mcpHandler(actor: Actor) {
           "asset_list_snapshots",
           {
             description:
-              "자산 시계열을 조회합니다. 기간에 기록이 여러 건이면 그 기간의 최신 기록을 쓰고, 기록이 없는 소유자는 직전 기록을 이어 씁니다. carried에 그런 소유자가 들어갑니다.",
+              '자산 시계열을 조회합니다. 기간에 기록이 여러 건이면 그 기간의 최신 기록을 쓰고, 기록이 없는 소유자는 직전 기록을 이어 씁니다. carried에 그런 소유자가 들어갑니다. owner_id를 생략한 전체 합계에는 부동산 순자산이 owner_id "real_estate"인 가상의 소유자로 들어갑니다.',
             inputSchema: view.extend({
               from: z.iso.date().optional(),
               to: z.iso.date().optional(),

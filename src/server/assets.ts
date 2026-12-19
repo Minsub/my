@@ -11,6 +11,8 @@ import {
   buildAssetStockBoards,
   buildAssetTimeline,
   periodOf,
+  realEstateOwnerId,
+  REAL_ESTATE_KEY,
   sliceTimeline,
   type AssetAxis,
   type AssetStockBoard,
@@ -367,6 +369,94 @@ export async function deleteAssetSnapshot(
     owner_id: row.owner_id as string,
   };
 }
+// 부동산 순자산은 구성원이 아니라 공간에 한 달 한 건이다. 같은 달을 다시 적으면 그 값을 고친다.
+// 고칠 때는 그 달의 version이 맞아야 하고, 처음 적는 달에 다른 사람이 먼저 적었으면 거부한다.
+export type AssetRealEstateRow = {
+  id: string;
+  month: string;
+  amount: number;
+  version: number;
+  updated_at: string;
+  canEdit: boolean;
+};
+const REAL_ESTATE_COLUMNS = `id::text AS id, to_char(month,'YYYY-MM') AS month,
+  amount::float8 AS amount, version, updated_at, created_by`;
+export async function saveAssetRealEstate(
+  client: PoolClient,
+  actor: Actor,
+  input: { month: string; amount: number; expected_version: number | null },
+) {
+  const month = `${input.month}-01`;
+  const [existing] = await query(
+    `SELECT ${REAL_ESTATE_COLUMNS} FROM asset_real_estate WHERE household_id=$1 AND month=$2 FOR UPDATE`,
+    [actor.householdId, month],
+    client,
+  );
+  if ((existing?.version ?? null) !== input.expected_version)
+    throw new AppError(
+      "VERSION_CONFLICT",
+      "이 달의 부동산 기록이 변경되었습니다. 다시 조회한 뒤 저장해주세요.",
+      409,
+    );
+  if (existing) assertCanEdit(actor, existing);
+  const [row] = existing
+    ? await query(
+        `UPDATE asset_real_estate SET amount=$3,updated_by=$4,updated_at=now(),version=version+1
+         WHERE household_id=$1 AND id=$2 RETURNING ${REAL_ESTATE_COLUMNS}`,
+        [actor.householdId, existing.id, input.amount, actor.userId],
+        client,
+      )
+    : await query(
+        `INSERT INTO asset_real_estate(household_id,month,amount,created_by,updated_by)
+         VALUES($1,$2,$3,$4,$4) RETURNING ${REAL_ESTATE_COLUMNS}`,
+        [actor.householdId, month, input.amount, actor.userId],
+        client,
+      );
+  return {
+    id: row.id as string,
+    month: row.month as string,
+    amount: row.amount as number,
+    version: row.version as number,
+    before: existing ? (existing.amount as number) : null,
+  };
+}
+export async function deleteAssetRealEstate(
+  client: PoolClient,
+  actor: Actor,
+  id: string,
+) {
+  const [row] = await query(
+    `SELECT ${REAL_ESTATE_COLUMNS} FROM asset_real_estate WHERE household_id=$1 AND id=$2 FOR UPDATE`,
+    [actor.householdId, id],
+    client,
+  );
+  if (!row) throw new AppError("NOT_FOUND", "기록을 찾을 수 없습니다.", 404);
+  assertCanEdit(actor, row);
+  await query(
+    "DELETE FROM asset_real_estate WHERE household_id=$1 AND id=$2",
+    [actor.householdId, id],
+    client,
+  );
+  return { deleted: true, month: row.month as string };
+}
+async function readRealEstate(
+  client: PoolClient,
+  actor: Actor,
+): Promise<AssetRealEstateRow[]> {
+  const rows = await query(
+    `SELECT ${REAL_ESTATE_COLUMNS} FROM asset_real_estate WHERE household_id=$1 ORDER BY month`,
+    [actor.householdId],
+    client,
+  );
+  return rows.map((r) => ({
+    id: r.id as string,
+    month: r.month as string,
+    amount: r.amount as number,
+    version: r.version as number,
+    updated_at: r.updated_at as string,
+    canEdit: canEdit(actor, r),
+  }));
+}
 export type AssetSnapshotRow = {
   id: string;
   owner_id: string;
@@ -417,6 +507,13 @@ export type AssetOverview = {
     change: number | null;
   }[];
   unclassified: number;
+  // 부동산 순자산. records는 화면의 입력 창이 쓰는 전체 월별 기록이다(구성원 필터와 무관).
+  // included는 이번 시계열에 부동산을 더했는지다. 종합 보기에서만, 추이의 부동산 가리기가 꺼져 있을 때만 더한다.
+  realEstate: {
+    records: AssetRealEstateRow[];
+    included: boolean;
+    hidden: boolean;
+  };
 };
 const AXES: AssetAxis[] = ["group", "parent", "currency", "risk"];
 async function readPoints(
@@ -452,6 +549,8 @@ async function readStockBoards(
   effective: { owner_id: string; as_of: string }[],
   names: Map<string, string>,
 ): Promise<AssetStockBoard[]> {
+  // 부동산은 가상의 소유자라 스냅샷이 없다.
+  effective = effective.filter((e) => e.owner_id !== realEstateOwnerId);
   if (!effective.length) return buildAssetStockBoards([]);
   const rows = await query(
     `SELECT s.owner_id::text AS owner_id, i.group_key, i.name, i.broker,
@@ -490,6 +589,8 @@ export async function readAssetOverview(
     range?: string;
     from?: string;
     to?: string;
+    // "hide"면 종합 보기에서도 부동산을 더하지 않는다(자산추이의 부동산 가리기).
+    realty?: string;
   } = {},
 ): Promise<AssetOverview> {
   requireScope(actor, "asset:read");
@@ -520,6 +621,27 @@ export async function readAssetOverview(
       params.from,
       params.to,
     );
+    // 부동산은 어느 구성원에도 속하지 않으므로 종합 보기에서만 가상의 소유자로 더한다.
+    // 한 달 기록을 그 달 1일의 기록으로 보고, 기록이 없는 달은 구성원과 같이 직전 값을 이어 쓴다.
+    const realEstate = await readRealEstate(client, actor);
+    const all = !params.owner || params.owner === "all";
+    const hidden = params.realty === "hide";
+    const included = all && !hidden && realEstate.length > 0;
+    if (included) {
+      const from = isDate(params.from);
+      const to = isDate(params.to);
+      for (const r of realEstate) {
+        const as_of = `${r.month}-01`;
+        if ((from && as_of < from) || (to && as_of > to)) continue;
+        points.push({
+          as_of,
+          owner_id: realEstateOwnerId,
+          group_key: REAL_ESTATE_KEY,
+          amount: r.amount,
+        });
+      }
+      ownerIds.push(realEstateOwnerId);
+    }
     const timelines = Object.fromEntries(
       AXES.map((axis) => [
         axis,
@@ -568,6 +690,7 @@ export async function readAssetOverview(
       }),
       unclassified:
         latestGroup?.buckets.find((b) => b.key === "unclassified")?.amount ?? 0,
+      realEstate: { records: realEstate, included, hidden },
     };
   });
 }

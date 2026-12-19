@@ -23,6 +23,9 @@ const fixed: Record<string, string> = {
   deposit: "#84cc16",
   cash: "#f59e0b",
   gold: "#d4a017",
+  // 부동산은 자산 그룹 키와 상위 그룹 키가 다르지만 같은 묶음이라 같은 색을 쓴다.
+  real_estate: "#8b5e3c",
+  부동산: "#8b5e3c",
   unclassified: "#94a3b8",
   KRW: "#10b981",
   USD: "#6366f1",

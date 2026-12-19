@@ -8,6 +8,8 @@ import {
   buildAssetStockBoards,
   buildAssetTimeline,
   periodOf,
+  realEstateOwnerId,
+  REAL_ESTATE_KEY,
   sliceTimeline,
   type AssetAxis,
   type AssetRange,
@@ -279,6 +281,27 @@ const points: AssetLinePoint[] = plan.flatMap((s) =>
     amount: i.amount,
   })),
 );
+// 부동산 순자산(현재가 - 대출). 최근 12개월만 매달 적은 것으로 둔다. 그 전 기간은 부동산 없이 금융자산만이라
+// 추이에서 부동산이 처음 들어온 달의 계단과 "부동산 가리기"를 함께 확인할 수 있다.
+const demoRealEstate = Array.from({ length: 12 }, (_, i) => {
+  let { year, month } = END;
+  month -= 11 - i;
+  while (month < 1) [year, month] = [year - 1, month + 12];
+  const rnd = random(9000 + i * 13);
+  // 시세는 오르내리고 대출은 매달 조금씩 갚는다.
+  const amount =
+    Math.round(
+      (420000000 * (1 + 0.004 * i) * (1 + (rnd() - 0.5) * 0.02)) / 100000,
+    ) * 100000;
+  return {
+    id: `demo-real-estate-${i}`,
+    month: `${year}-${String(month).padStart(2, "0")}`,
+    amount,
+    version: 1,
+    updated_at: `${year}-${String(month).padStart(2, "0")}-01T00:00:00Z`,
+    canEdit: false,
+  };
+});
 const AXES: AssetAxis[] = ["group", "parent", "currency", "risk"];
 export function demoAssetOverview(params: URLSearchParams) {
   const owner = params.get("owner") || "all";
@@ -299,11 +322,25 @@ export function demoAssetOverview(params: URLSearchParams) {
     linked: false,
   }));
   const ids = owner === "all" ? list.map((o) => o.id) : [owner];
+  const hidden = params.get("realty") === "hide";
+  const included = owner === "all" && !hidden;
+  const withRealEstate = included
+    ? [
+        ...points,
+        ...demoRealEstate.map((r) => ({
+          as_of: `${r.month}-01`,
+          owner_id: realEstateOwnerId,
+          group_key: REAL_ESTATE_KEY,
+          amount: r.amount,
+        })),
+      ]
+    : points;
+  const timelineIds = included ? [...ids, realEstateOwnerId] : ids;
   const timelines = Object.fromEntries(
     AXES.map((axis) => [
       axis,
       sliceTimeline(
-        buildAssetTimeline(points, ids, axis, period),
+        buildAssetTimeline(withRealEstate, timelineIds, axis, period),
         period,
         range,
       ),
@@ -358,6 +395,7 @@ export function demoAssetOverview(params: URLSearchParams) {
       };
     }),
     unclassified: 0,
+    realEstate: { records: demoRealEstate, included, hidden },
   };
 }
 function itemRows(snapshot: DemoSnapshot) {

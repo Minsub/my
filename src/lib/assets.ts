@@ -158,7 +158,27 @@ export const assetGroupKeys = assetGroups.map((g) => g.key) as [
   string,
   ...string[],
 ];
-const groupIndex = new Map(assetGroups.map((g) => [g.key, g]));
+// 부동산 순자산. 증권사 기록이 아니라 화면에서 한 달에 한 번 직접 적는 공간 전체의 값이다.
+// 업로드·분류 룰·MCP 기록 도구가 받는 그룹(assetGroups)에는 넣지 않고, 집계와 화면의 이름·통화·위험 조회에만 쓴다.
+// 구성원에 속하지 않으므로 종합 보기에서만 시계열에 가상의 소유자(realEstateOwnerId)로 더한다.
+export const REAL_ESTATE_KEY = "real_estate";
+export const realEstateOwnerId = "real_estate";
+export const realEstateGroup: AssetGroup = {
+  key: REAL_ESTATE_KEY,
+  name: "부동산",
+  currency: "KRW",
+  risk: "SAFE",
+  parent: "부동산",
+  definition:
+    "부동산 현재가에서 대출을 뺀 순자산. 자산현황 화면에서 월마다 직접 적는다.",
+  examples: [],
+};
+// 부동산은 자산 그룹·상위 그룹 어느 기준에서도 묶음 하나다. 원본 항목이 없어 종목 서랍을 열지 않는다.
+export const isRealEstateBucket = (key: string) =>
+  key === REAL_ESTATE_KEY || key === realEstateGroup.parent;
+const groupIndex = new Map(
+  [...assetGroups, realEstateGroup].map((g) => [g.key, g]),
+);
 export const findAssetGroup = (key: string) => groupIndex.get(key);
 export const assetGroupName = (key: string) => groupIndex.get(key)?.name ?? key;
 
@@ -419,6 +439,7 @@ export const parentOrder = [
   "상품(원화)",
   "상품(달러)",
   "금",
+  "부동산",
   "미분류",
 ];
 export type AssetRange = "all" | "1y" | "2y" | "5y";
@@ -468,7 +489,12 @@ export function axisBucketOf(groupKey: string, axis: AssetAxis) {
   return { key, name: riskNames[key] };
 }
 export function axisOrder(axis: AssetAxis): string[] {
-  if (axis === "group") return assetGroups.map((g) => g.key);
+  if (axis === "group")
+    return [
+      ...assetGroups.filter((g) => g.key !== "unclassified").map((g) => g.key),
+      REAL_ESTATE_KEY,
+      "unclassified",
+    ];
   if (axis === "parent") return parentOrder;
   if (axis === "currency") return ["KRW", "USD", "NONE"];
   return ["RISKY", "SAFE", "UNKNOWN"];
@@ -557,11 +583,14 @@ export function buildAssetTimeline(
             amount: ownerTotal,
           });
         }
-        const buckets = [...sums.values()].sort(
-          (a, b) =>
-            (rank.get(a.key) ?? order.length) -
-            (rank.get(b.key) ?? order.length),
-        );
+        // 부동산은 0원(처분)도 기록이므로 묶음에 0이 남을 수 있다. 0원 묶음은 그리지 않는다.
+        const buckets = [...sums.values()]
+          .filter((b) => b.amount !== 0)
+          .sort(
+            (a, b) =>
+              (rank.get(a.key) ?? order.length) -
+              (rank.get(b.key) ?? order.length),
+          );
         return {
           period: label,
           as_of: latest,

@@ -9,9 +9,11 @@ import {
   type Operation,
 } from "@/lib/contracts";
 import {
+  deleteAssetRealEstate,
   deleteAssetSnapshot,
   recordAssetSnapshot,
   saveAssetOwner,
+  saveAssetRealEstate,
   updateAssetSnapshotItem,
 } from "./assets";
 import { saveAssetBuyPlan } from "./asset-plans";
@@ -748,6 +750,22 @@ export async function execute(
         );
         result = removed;
         label = `${removed.as_of} 자산 기록 삭제`;
+        break;
+      }
+      case "asset_save_real_estate": {
+        const saved = await saveAssetRealEstate(client, actor, command.input);
+        result = saved;
+        label = `${saved.month} 부동산 순자산`;
+        break;
+      }
+      case "asset_delete_real_estate": {
+        const removed = await deleteAssetRealEstate(
+          client,
+          actor,
+          command.input.id,
+        );
+        result = removed;
+        label = `${removed.month} 부동산 순자산 삭제`;
         break;
       }
       case "asset_save_buy_plan": {
