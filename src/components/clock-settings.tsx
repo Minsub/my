@@ -5,6 +5,11 @@ import {
   clockBackOptions,
   clockColors,
   clockDateFormats,
+  clockDateRange,
+  clockDdayFormats,
+  clockDdayLayouts,
+  clockDdayRange,
+  clockDdayTitleMax,
   clockFontLook,
   clockFonts,
   clockHeadRange,
@@ -35,6 +40,21 @@ export function ClockSettingsPage({
     type: "button" as const,
     "aria-pressed": settings[key] === value,
     onClick: () => update({ [key]: value } as Partial<ClockSettings>),
+  });
+  // 모양 칩을 누르면 그 모양으로 보이고, "숨김"은 모양을 그대로 둔 채 감춘다.
+  const shown = (
+    show: "dateShow" | "ddayShow",
+    patch: Partial<ClockSettings>,
+    pressed: boolean,
+  ) => ({
+    type: "button" as const,
+    "aria-pressed": settings[show] && pressed,
+    onClick: () => update({ ...patch, [show]: true }),
+  });
+  const hide = (show: "dateShow" | "ddayShow") => ({
+    type: "button" as const,
+    "aria-pressed": !settings[show],
+    onClick: () => update({ [show]: false }),
   });
   return (
     <div className="clock-set">
@@ -114,21 +134,115 @@ export function ClockSettingsPage({
           onChange={(digit) => update({ digit })}
         />
         <div className="clock-set-row">
-          <span>날짜 모양</span>
+          <span>
+            D-day<small>목표일을 넣으면 왼쪽 위에 보여요</small>
+          </span>
+          <div className="clock-options">
+            <input
+              className="clock-text"
+              type="text"
+              aria-label="D-day 제목"
+              placeholder="제목"
+              maxLength={clockDdayTitleMax}
+              value={settings.ddayTitle}
+              onChange={(e) => update({ ddayTitle: e.target.value })}
+            />
+            <input
+              className="clock-text"
+              type="date"
+              aria-label="D-day 목표일"
+              value={settings.ddayDate}
+              onChange={(e) => update({ ddayDate: e.target.value })}
+            />
+            {settings.ddayDate && (
+              <button
+                type="button"
+                className="clock-chip"
+                onClick={() => update({ ddayDate: "" })}
+              >
+                날짜 지우기
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="clock-set-row">
+          <span>
+            D-day 모양<small>지난 날은 +로 세요</small>
+          </span>
+          <div className="clock-options">
+            {clockDdayFormats.map((f) => (
+              <button
+                key={f.value}
+                className="clock-chip"
+                {...shown(
+                  "ddayShow",
+                  { ddayFormat: f.value },
+                  settings.ddayFormat === f.value,
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+            <button className="clock-chip" {...hide("ddayShow")}>
+              숨김
+            </button>
+          </div>
+        </div>
+        <div className="clock-set-row">
+          <span>D-day 배치</span>
+          <div className="clock-options">
+            {clockDdayLayouts.map((l) => (
+              <button
+                key={l.value}
+                className="clock-chip"
+                {...choice("ddayLayout", l.value)}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <RangeRow
+          id="clock-dday-size"
+          label="D-day 크기"
+          note="크게 하면 그만큼 시계가 줄어요"
+          range={clockDdayRange}
+          value={settings.ddaySize}
+          onChange={(ddaySize) => update({ ddaySize })}
+        />
+        <div className="clock-set-row">
+          <span>
+            날짜 모양<small>왼쪽 아래에 보여요</small>
+          </span>
           <div className="clock-options">
             {clockDateFormats.map((f) => (
               <button
                 key={f.value}
                 className="clock-chip"
-                {...choice("dateFormat", f.value)}
+                {...shown(
+                  "dateShow",
+                  { dateFormat: f.value },
+                  settings.dateFormat === f.value,
+                )}
               >
                 {f.label}
               </button>
             ))}
+            <button className="clock-chip" {...hide("dateShow")}>
+              숨김
+            </button>
           </div>
         </div>
+        <RangeRow
+          id="clock-date-size"
+          label="날짜 크기"
+          note="크게 하면 그만큼 시계가 줄어요"
+          range={clockDateRange}
+          value={settings.dateSize}
+          onChange={(dateSize) => update({ dateSize })}
+        />
         <ColorRow
-          label="날짜·날씨 색"
+          label="D-day·날짜·날씨 색"
           id="clock-info-color"
           value={settings.info}
           onChange={(info) => update({ info })}
@@ -175,8 +289,8 @@ export function ClockSettingsPage({
         />
         <RangeRow
           id="clock-head"
-          label="날짜·날씨 크기"
-          note="시계 위 날짜와 날씨 줄만 키우고 줄여요"
+          label="날씨 크기"
+          note="오른쪽 위 날씨만 키우고 줄여요"
           range={clockHeadRange}
           value={settings.headSize}
           onChange={(headSize) => update({ headSize })}

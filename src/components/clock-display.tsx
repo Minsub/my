@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
+  clockDdayDays,
   clockFontFamily,
   clockSpacingGap,
   type ClockSettings,
   formatClockDate,
+  formatClockDday,
   type ClockDateFormat,
 } from "@/lib/clock-settings";
 import {
@@ -36,6 +38,7 @@ export function ClockDisplay({
   const { weather, error } = useWeather(demo, dateKey);
   const rootRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
   const ampmRef = useRef<HTMLSpanElement>(null);
   const timeRef = useRef<HTMLDivElement>(null);
   const family = clockFontFamily(settings.font);
@@ -50,9 +53,10 @@ export function ClockDisplay({
   useEffect(() => {
     const root = rootRef.current;
     const head = headRef.current;
+    const foot = footRef.current;
     const ampm = ampmRef.current;
     const time = timeRef.current;
-    if (!root || !head || !ampm || !time) return;
+    if (!root || !head || !foot || !ampm || !time) return;
     const fit = () => {
       const m = measure(family, settings.weight);
       const gap = clockSpacingGap(settings.spacing);
@@ -74,15 +78,17 @@ export function ClockDisplay({
           (settings.size / 100) -
         ampmSpace;
       const rs = getComputedStyle(root);
+      // 위 줄(D-day·날씨)과 아래 줄(날짜)을 뺀 높이
+      const rows = head.offsetHeight + foot.offsetHeight;
       const height =
         root.clientHeight -
-        head.offsetHeight -
+        rows -
         parseFloat(rs.paddingTop) -
         parseFloat(rs.paddingBottom);
       // 글꼴 그대로는 줄 상자 높이(0.78em), 꽉 채움은 숫자 잉크 높이로 높이 한도를 잰다.
       const tall = ink ? m.height / 0.94 : LINE_HEIGHT / 0.86;
       // 글꼴 그대로는 예전처럼 머리줄 아래 전체 높이를 기준으로 한다.
-      const room = ink ? height : root.clientHeight - head.offsetHeight;
+      const room = ink ? height : root.clientHeight - rows;
       const size = Math.max(
         Math.min(width / units, room / (tall * stretch)),
         12,
@@ -98,8 +104,11 @@ export function ClockDisplay({
     };
     fit();
     document.fonts?.ready.then(fit);
+    // D-day·날짜·날씨 줄의 높이가 바뀌어도(설정·날씨 도착) 다시 맞춘다.
     const observer = new ResizeObserver(fit);
     observer.observe(root);
+    observer.observe(head);
+    observer.observe(foot);
     return () => observer.disconnect();
   }, [
     family,
@@ -122,6 +131,13 @@ export function ClockDisplay({
     ));
   const today = weather && dateKey && weather.date === dateKey ? weather : null;
   const hour = today && now ? weatherAt(today, now.getHours()) : null;
+  const dday =
+    now && settings.ddayShow && settings.ddayDate
+      ? formatClockDday(
+          clockDdayDays(now, settings.ddayDate),
+          settings.ddayFormat,
+        )
+      : null;
   return (
     <div
       className="clock-display"
@@ -133,11 +149,20 @@ export function ClockDisplay({
           "--clock-font": family,
           "--clock-weight": settings.weight,
           "--clock-head": settings.headSize / 100,
+          "--clock-dday": settings.ddaySize / 100,
+          "--clock-date": settings.dateSize / 100,
         } as CSSProperties
       }
     >
       <div className="clock-head" ref={headRef}>
-        <span className="clock-date">{p?.date}</span>
+        {dday && (
+          <span className={`clock-dday ${settings.ddayLayout}`}>
+            {settings.ddayTitle && (
+              <span className="clock-dday-title">{settings.ddayTitle}</span>
+            )}
+            <b>{dday}</b>
+          </span>
+        )}
         <div className="clock-weather" aria-live="polite">
           {today && hour ? (
             <>
@@ -201,6 +226,9 @@ export function ClockDisplay({
             </>
           )}
         </div>
+      </div>
+      <div className="clock-foot" ref={footRef}>
+        {settings.dateShow && p && <span className="clock-date">{p.date}</span>}
       </div>
     </div>
   );

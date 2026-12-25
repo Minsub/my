@@ -12,7 +12,7 @@ html.clock-open body {
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
   padding: 3cqw 0 2cqw;
   background: #000;
   color: var(--clock-info);
@@ -24,7 +24,7 @@ html.clock-open body {
   user-select: none;
   -webkit-user-select: none;
 }
-/* 날짜·날씨 줄은 설정의 "날짜·날씨 크기"(--clock-head)를 곱한 --wu를 단위로 쓴다 */
+/* 위 줄: 왼쪽 D-day, 오른쪽 날씨. 날씨는 설정의 "날씨 크기"(--clock-head)를 곱한 --wu를 단위로 쓴다 */
 .clock-head {
   --wu: calc(1cqw * var(--clock-head, 1));
   display: flex;
@@ -37,11 +37,53 @@ html.clock-open body {
 .clock-weather {
   margin-left: auto;
 }
-.clock-date {
-  font-size: calc(3.3 * var(--wu));
+/* D-day·날짜는 각자의 크기 설정(--clock-dday, --clock-date)을 곱한 --du를 단위로 쓴다 */
+.clock-dday {
+  --du: calc(1cqw * var(--clock-dday, 1));
+  display: flex;
+  align-items: baseline;
+  gap: calc(1.6 * var(--du));
+  padding-top: calc(0.4 * var(--du));
+  white-space: nowrap;
+  min-width: 0;
+}
+.clock-dday.stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(0.6 * var(--du));
+  padding-top: calc(0.8 * var(--du));
+}
+.clock-dday-title {
+  font-size: calc(3.3 * var(--du));
   font-weight: 500;
   color: var(--clock-sub);
-  padding-top: calc(0.8 * var(--wu));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.clock-dday.stack .clock-dday-title {
+  font-size: calc(2.4 * var(--du));
+}
+.clock-dday b {
+  font-family: var(--clock-font);
+  font-weight: var(--clock-weight);
+  font-size: calc(5.6 * var(--du));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+  color: var(--clock-info);
+}
+/* 아래 줄: 왼쪽 날짜. 비어 있으면 높이가 0이라 시계가 그만큼 커진다 */
+.clock-foot {
+  padding: 0 4.4cqw;
+}
+.clock-date {
+  --du: calc(1cqw * var(--clock-date, 1));
+  display: block;
+  font-size: calc(3.3 * var(--du));
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--clock-sub);
   white-space: nowrap;
 }
 .clock-weather {
@@ -326,6 +368,17 @@ html.clock-open body {
   border-radius: 50%;
   background: none;
   cursor: pointer;
+}
+.clock-text {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  color: inherit;
+}
+input.clock-text[type="text"] {
+  width: 220px;
 }
 .clock-range {
   display: flex;

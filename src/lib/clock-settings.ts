@@ -105,10 +105,49 @@ export function formatClockDate(d: Date, format: ClockDateFormat) {
   }
 }
 
+// D-day 줄 모양. 라벨은 12일 남았을 때의 예시다. 지난 날은 +, 당일은 "오늘"·"D-DAY".
+export const clockDdayFormats = [
+  { value: "sign", label: "-12일" },
+  { value: "dday", label: "D-12" },
+  { value: "words", label: "12일 남음" },
+] as const;
+export type ClockDdayFormat = (typeof clockDdayFormats)[number]["value"];
+
+// 제목과 남은 날을 한 줄에 둘지, 제목을 위에 작게 둘지.
+export const clockDdayLayouts = [
+  { value: "inline", label: "한 줄" },
+  { value: "stack", label: "제목 위" },
+] as const;
+export type ClockDdayLayout = (typeof clockDdayLayouts)[number]["value"];
+
+export const clockDdayTitleMax = 20;
+
+// 오늘에서 목표일까지 남은 날 수(지난 날은 음수). 기기 시각의 날짜로 센다.
+export function clockDdayDays(today: Date, target: string) {
+  const [y, m, d] = target.split("-").map(Number);
+  const from = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((Date.UTC(y, m - 1, d) - from) / 86400000);
+}
+
+export function formatClockDday(days: number, format: ClockDdayFormat) {
+  const n = Math.abs(days);
+  switch (format) {
+    case "dday":
+      return days === 0 ? "D-DAY" : `D${days > 0 ? "-" : "+"}${n}`;
+    case "words":
+      return days === 0 ? "오늘" : `${n}일 ${days > 0 ? "남음" : "지남"}`;
+    default:
+      return days === 0 ? "오늘" : `${days > 0 ? "-" : "+"}${n}일`;
+  }
+}
+
 export const clockSizeRange = { min: 60, max: 100, step: 5 }; // 화면 너비를 채우는 비율 %
 export const clockStretchRange = { min: 100, max: 180, step: 5 }; // 세로로 늘이는 비율 %
-// 날짜·날씨 줄 크기 비율 %. 160%면 날씨 묶음이 화면 너비(여백 제외)를 넘지 않는다.
+// 날씨 묶음 크기 비율 %. 160%면 날씨 묶음이 화면 너비(여백 제외)를 넘지 않는다.
 export const clockHeadRange = { min: 70, max: 160, step: 5 };
+// 왼쪽 위 D-day, 왼쪽 아래 날짜 크기 비율 %. 크게 키우면 그만큼 시계가 줄어든다.
+export const clockDdayRange = { min: 70, max: 250, step: 5 };
+export const clockDateRange = { min: 70, max: 250, step: 5 };
 
 // 냉장고 전체 화면에서 손대지 않고 이만큼 지나면 시계로 돌아온다. 0은 돌아오지 않음.
 export const clockBackOptions = [
@@ -122,13 +161,21 @@ export type ClockSettings = {
   font: ClockFont;
   weight: ClockWeight;
   digit: string; // 시계 숫자 색 #rrggbb
-  info: string; // 날짜·날씨 색 #rrggbb
+  info: string; // D-day·날짜·날씨 색 #rrggbb
   seconds: ClockSeconds;
   dateFormat: ClockDateFormat;
+  dateShow: boolean; // 왼쪽 아래 날짜
+  dateSize: number; // 날짜 크기 %
+  ddayShow: boolean; // 왼쪽 위 D-day(제목·날짜가 있을 때만)
+  ddayTitle: string;
+  ddayDate: string; // 목표일 YYYY-MM-DD, 빈 문자열이면 없음
+  ddayFormat: ClockDdayFormat;
+  ddayLayout: ClockDdayLayout;
+  ddaySize: number; // D-day 크기 %
   spacing: ClockSpacing;
   size: number;
   stretch: number;
-  headSize: number; // 날짜·날씨 줄 크기 %
+  headSize: number; // 날씨 묶음 크기 %
   fridgeBack: number; // 냉장고에서 시계로 돌아오기까지 초(0이면 안 함)
   centerLine: boolean; // 숫자 가운데 가로줄(플립 시계 느낌)
   padHour: boolean; // 1~9시 앞에 0
@@ -141,6 +188,14 @@ export const defaultClockSettings: ClockSettings = {
   info: "#f4f4f1",
   seconds: "same",
   dateFormat: "long",
+  dateShow: true,
+  dateSize: 100,
+  ddayShow: true,
+  ddayTitle: "",
+  ddayDate: "",
+  ddayFormat: "sign",
+  ddayLayout: "inline",
+  ddaySize: 100,
   spacing: "font",
   size: 100,
   stretch: 100,
@@ -168,6 +223,19 @@ export const clockSpacingGap = (value: ClockSpacing) =>
   clockSpacings.find((s) => s.value === value)?.gap ?? clockSpacings[0].gap;
 
 const hex = /^#[0-9a-f]{6}$/i;
+
+// 달력에 있는 날짜만 받는다(2026-02-30 같은 값은 버린다).
+function isDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+    return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return (
+    t.getUTCFullYear() === y &&
+    t.getUTCMonth() === m - 1 &&
+    t.getUTCDate() === d
+  );
+}
 
 function inRange(
   value: unknown,
@@ -202,6 +270,21 @@ export function parseClockSettings(raw: string | null): ClockSettings {
     dateFormat: clockDateFormats.some((f) => f.value === v.dateFormat)
       ? (v.dateFormat as ClockDateFormat)
       : d.dateFormat,
+    dateShow: typeof v.dateShow === "boolean" ? v.dateShow : d.dateShow,
+    dateSize: inRange(v.dateSize, clockDateRange, d.dateSize),
+    ddayShow: typeof v.ddayShow === "boolean" ? v.ddayShow : d.ddayShow,
+    ddayTitle:
+      typeof v.ddayTitle === "string"
+        ? v.ddayTitle.slice(0, clockDdayTitleMax)
+        : d.ddayTitle,
+    ddayDate: isDate(v.ddayDate) ? v.ddayDate : d.ddayDate,
+    ddayFormat: clockDdayFormats.some((f) => f.value === v.ddayFormat)
+      ? (v.ddayFormat as ClockDdayFormat)
+      : d.ddayFormat,
+    ddayLayout: clockDdayLayouts.some((l) => l.value === v.ddayLayout)
+      ? (v.ddayLayout as ClockDdayLayout)
+      : d.ddayLayout,
+    ddaySize: inRange(v.ddaySize, clockDdayRange, d.ddaySize),
     spacing: clockSpacings.some((s) => s.value === v.spacing)
       ? (v.spacing as ClockSpacing)
       : d.spacing,
