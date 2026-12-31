@@ -13,7 +13,8 @@ export type Actor = {
   householdId: string;
   role: Role;
   scopes: Scope[];
-  channel: "web" | "mcp";
+  // shortcut은 iOS 단축어 토큰. scopes가 비어 있고 단축어 API가 허용한 일만 한다.
+  channel: "web" | "mcp" | "shortcut";
   clientId?: string;
 };
 export type Brand = {

@@ -70,6 +70,7 @@ import { money, today, dateLabel, vintageLabel } from "@/lib/format";
 import type { Operation } from "@/lib/contracts";
 import { RecordForm, type FormSpec, type Field } from "./record-form";
 import { ConnectionSettings } from "./connections";
+import { ShortcutTokens } from "./shortcut-tokens";
 const nav = [
   { href: "/", label: "홈", icon: Home },
   { href: "/hobby", label: "취미", icon: Shapes },
@@ -1760,6 +1761,7 @@ export function AppShell({
           </section>
         </div>
         <ConnectionSettings demo={demo} />
+        <ShortcutTokens demo={demo} />
         {!demo && (
           <button
             className="button secondary settings-signout"

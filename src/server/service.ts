@@ -918,6 +918,12 @@ export async function execute(
           [d.user_id],
           client,
         );
+        // 만료 없는 단축어 토큰은 다시 초대했을 때 되살아나지 않게 함께 해제한다.
+        await query(
+          "UPDATE shortcut_tokens SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL",
+          [d.user_id],
+          client,
+        );
         result = { removed: true };
         label = "가족 접근 해제";
         break;

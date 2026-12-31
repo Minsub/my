@@ -110,7 +110,7 @@
 
 ## 권한과 경계
 
-- 웹 전용. `actor.channel !== "web"`이면 거부하고 MCP 도구·scope를 추가하지 않았다(2026-09 결정).
+- 웹 전용. `actor.channel !== "web"`이면 거부하고 MCP 도구·scope를 추가하지 않았다(2026-09 결정). 예외는 iOS 단축어 토큰(`channel: "shortcut"`)의 태동 추가뿐이며 조회·수정·삭제와 다른 타입은 거부한다.
 - 모든 조회·수정은 인증된 Actor의 `household_id` 조건을 쓴다. 공간의 활성 구성원만 읽는다.
 - 수정·삭제는 기록한 사람 또는 관리자만 가능하고 `expected_version`이 맞아야 한다(409 `VERSION_CONFLICT`).
 - 진료·검사 상세·복사는 공간 구성원 모두 가능하다. 수정·삭제 권한은 다른 타입과 같다.
@@ -124,6 +124,17 @@
 | `GET /api/baby/pregnancy` | `{ settings, events }`. 배뭉침·통증·출혈은 최근 5000건, 태동은 따로 최근 5000건, 진료·검사·산모는 추이 그래프용으로 모두 |
 | `POST /api/baby/pregnancy` | `action`: `create`(request_key), `update`(id, expected_version, keep_photo_ids), `delete`(id, expected_version), `settings`(due_date, pre_weight_kg, expected_version; 처음은 0). 진료·검사는 `kind: "checkup"`과 `cervix_length_cm`·`amniotic_fluid`·`fetal_heart_rate`·`fetal_weight_g`(모두 nullable). 산모는 `kind: "body"`와 `weight_kg`·`belly_cm`(nullable, 하나 이상) |
 | `GET /api/baby/pregnancy/photo/{id}` | WebP 사진 |
+
+## iOS 단축어(Siri)로 태동 기록
+
+`POST /api/shortcuts/movement`, 헤더 `Authorization: Bearer mono_…`, JSON 본문 `{"level": "상"}`(상·중·하). 요청이 도착한 시각으로 태동 한 건을 토큰 주인 이름으로 저장한다. 응답은 성공·오류 모두 Siri가 그대로 읽을 수 있는 한 문장(`text/plain`)이다. 예: "태동 상, 기록했어요. 오늘 3번째예요."(오늘은 서울 자정 기준, 공간 전체 횟수) 부를 때마다 새 기록이므로 중복 실행은 화면에서 지운다.
+
+1. MONO 설정 > iOS 단축어 · Siri에서 "토큰 만들기"를 누르고 주소와 Authorization 헤더 값을 복사한다.
+2. 단축어 앱에서 새 단축어 "태동 상"을 만들고 "URL의 콘텐츠 가져오기"를 추가한다. URL은 복사한 주소, 방법은 POST, 헤더는 키 `Authorization`·값은 복사한 헤더 값, 요청 본문은 JSON에 텍스트 `level` = `상`.
+3. "텍스트 말하기"를 추가하고 "URL의 콘텐츠"를 넣는다.
+4. 복제해 이름과 `level`만 바꿔 "태동 중"·"태동 하"를 만든다. "시리야, 태동 상"으로 실행한다.
+
+토큰은 단축어 안에 그대로 저장된다. 단축어를 공유했거나 휴대폰을 잃어버리면 설정에서 해제한다.
 
 ## 현재 없는 것
 

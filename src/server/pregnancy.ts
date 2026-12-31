@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { query, transaction } from "./db";
@@ -21,6 +21,7 @@ import {
   MAX_DURATION_MIN,
   MAX_PHOTOS,
   memoLimit,
+  movementIntensityLabel,
   photoLimit,
   pregnancyKinds,
   type PregnancyData,
@@ -31,8 +32,16 @@ import {
 } from "@/lib/pregnancy";
 
 // 꼬미 기록은 웹 전용이다. MCP에는 공개하지 않는다.
-async function access(actor: Actor, client?: PoolClient) {
-  if (actor.channel !== "web")
+// 예외는 iOS 단축어의 태동 추가 하나이며 runPregnancyCommand가 그 경우에만 allowShortcut을 켠다.
+async function access(
+  actor: Actor,
+  client?: PoolClient,
+  allowShortcut = false,
+) {
+  if (
+    actor.channel !== "web" &&
+    !(allowShortcut && actor.channel === "shortcut")
+  )
     throw new AppError(
       "FORBIDDEN",
       "꼬미 기록은 웹에서만 사용할 수 있습니다.",
@@ -376,7 +385,11 @@ async function lockEvent(
 export async function runPregnancyCommand(actor: Actor, raw: unknown) {
   const input = pregnancyCommand.parse(raw);
   return transaction(async (client) => {
-    const role = await access(actor, client);
+    const role = await access(
+      actor,
+      client,
+      input.action === "create" && input.kind === "movement",
+    );
     if (input.action === "settings") {
       const [current] = await query(
         "SELECT version FROM pregnancy_settings WHERE household_id=$1 FOR UPDATE",
@@ -537,6 +550,33 @@ export async function runPregnancyCommand(actor: Actor, raw: unknown) {
     }
     return { event: await eventById(actor, role, input.id, client) };
   });
+}
+
+// iOS 단축어에서 태동 한 건을 지금 시각으로 남기고 Siri가 읽을 문장을 돌려준다.
+export async function recordShortcutMovement(actor: Actor, level: unknown) {
+  const label = String(level ?? "")
+    .normalize("NFC")
+    .trim();
+  const intensity =
+    movementIntensityLabel.findIndex((name) => name === label) + 1;
+  if (!intensity)
+    throw new AppError(
+      "INVALID_INTENSITY",
+      "태동 강도는 상, 중, 하 중에서 골라 주세요.",
+    );
+  await runPregnancyCommand(actor, {
+    action: "create",
+    request_key: randomUUID(),
+    kind: "movement",
+    started_at: new Date().toISOString(),
+    intensity,
+  });
+  const [{ count }] = await query<{ count: number }>(
+    `SELECT count(*)::int AS count FROM pregnancy_events WHERE household_id=$1 AND kind='movement'
+     AND started_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul'`,
+    [actor.householdId],
+  );
+  return `태동 ${label}, 기록했어요. 오늘 ${count}번째예요.`;
 }
 
 export async function readPregnancyPhoto(actor: Actor, id: string) {

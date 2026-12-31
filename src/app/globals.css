@@ -1504,6 +1504,9 @@ input[type="checkbox"] {
   color: #acb69c;
   margin-top: 5px;
 }
+.connections + .connections {
+  margin-top: 23px;
+}
 .connections > p {
   font-size: 12px;
 }

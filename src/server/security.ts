@@ -17,7 +17,7 @@ export function requireScope(actor: Actor, scope: Scope) {
 }
 export async function actorForUser(
   userId: string,
-  channel: "web" | "mcp",
+  channel: Actor["channel"],
   scopes: Scope[] = allScopes,
   clientId?: string,
 ): Promise<Actor> {
