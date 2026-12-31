@@ -5,7 +5,7 @@
 - 홈: 도구 바로가기와 최근 활동
 - 커피: 브랜드·원두·가격·평가·추출 설정
 - 와인: 재고·구매·시음·사진·필터·대시보드
-- AI: OAuth MCP 연결과 25개 도구 안내
+- AI: OAuth MCP 연결과 24개 도구 안내
 - 모바일 카드/하단 메뉴, PC 사이드바/넓은 목록
 
 **Next.js + TypeScript + PostgreSQL(pg) + Better Auth + MCP**, Node.js **22.x**. Vercel 실행, Neon DB를 사용합니다. ORM·별도 AI 서버는 없습니다.

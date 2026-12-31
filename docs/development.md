@@ -41,16 +41,16 @@
 |---|---|
 | 저장 | `db/migrations/006_*.sql` 이후 새 번호. household_id, UUID, 관계/유일 제약, created_by, 필요 시 version/index. 기존 적용 파일을 수정하지 않는다 |
 | 계약 | `src/lib/types.ts`의 도메인 타입과 Snapshot, `src/lib/contracts.ts`의 입력 검증과 명령 이름. 숫자 범위·nullable·단위 명시 |
-| 인증 | 새 Scope/allScopes, auth.ts의 OAuth scope/resource, security.ts, auth-screens.tsx의 동의 라벨, `/api/mcp`의 challenge와 discovery 응답을 전부 검색해 반영. scope를 늘렸으면 배포 후 `oauthResource`의 `allowedScopes`가 실제로 갱신됐는지, 기존 AI 연결을 재승인했는지 확인한다(옛 refresh token은 발급 당시 scope로 고정된다) |
+| 인증 | 새 Scope/allScopes, auth.ts의 OAuth scope/resource, security.ts, auth-screens.tsx의 동의 라벨, `/api/mcp`의 challenge와 discovery 응답을 전부 검색해 반영. scope를 늘렸으면 배포 후 `oauthResource`의 `allowedScopes`가 실제로 갱신됐는지, 기존 AI 앱에서 커넥터를 삭제하고 다시 추가했는지 확인한다(옛 refresh token은 발급 당시 scope로 고정된다) |
 | 서비스 | service.ts의 테이블 매핑·record·execute·snapshot. 현재 execute의 scope 선택은 coffee 접두사/그 외 wine 분기이므로 새 도메인은 명시적으로 확장해야 함 |
 | 읽기 | snapshot의 scope별 조회/빈 목록 규칙. 다른 공간 데이터가 합계·추천·export에 섞이지 않아야 함 |
 | 웹 | catch-all 허용 경로, AppShell content/active/nav, 별도 화면 컴포넌트, workspace-home.tsx의 도구 카드 |
-| MCP | server/mcp.ts의 명령 scope 선택·목록 매핑·상세 도구·URL·요약. 새 명령이 자동 wine:write로 공개되지 않도록 수정 |
-| 안내 | lib/mcp-guide.ts, components/mcp-guide.tsx 그룹/도구 수, auth 동의 설명, service-design.md |
+| MCP | 새 명령은 저절로 도구가 되지 않는다. server/mcp.ts의 `directCommands`에 적거나 `tool()`로 등록하고, 등록·수정처럼 짝인 명령은 한 도구로 묶는다. 이름은 lib/mcp-guide.ts에 먼저 적는다. MCP에서 막을 명령은 contracts.ts의 `webOnlyCommands`에 넣는다 |
+| 안내 | lib/mcp-guide.ts의 `mcpToolGroups`(그룹·도구, 개수는 자동), README·architecture-design의 도구 수, auth 동의 설명, service-design.md |
 | 샘플·운영 | lib/demo.ts, demo view, scripts/export.ts, 필요 시 seed/import. 실제 DB를 fixture로 사용하지 않음 |
 | 검증 | 아래 위험별 검증. 통합/E2E fixture 및 CI에 새 Snapshot 필드 영향 확인 |
 
-새 scope를 추가하면 기존 AI 연결에 그 권한이 자동 부여되지 않는다. 새 권한 동의/재연결 흐름을 제공한다. 테넌트·사용자·작성자를 도구 인자로 신뢰하지 않는다. 모든 수정은 SQL 파라미터를 바인딩한다.
+새 scope를 추가하면 기존 AI 연결에 그 권한이 자동 부여되지 않는다. AI 앱에서 커넥터를 삭제하고 다시 추가해야 한다. 테넌트·사용자·작성자를 도구 인자로 신뢰하지 않는다. 모든 수정은 SQL 파라미터를 바인딩한다.
 
 ## 5. 테스트와 검토
 

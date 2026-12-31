@@ -2,6 +2,14 @@
 
 2026-09-08. 실행 결과와 미검증 범위를 구분한다. 수치/배포 ID는 영구 보장이나 현재 운영 재고가 아니라 해당 확인 시점의 기록이다.
 
+## 2026-12-31 MCP 도구 정리와 태동 추가
+
+- MCP 도구를 40개에서 24개로 줄였다. 삭제: 와인 사진 2개(`/api/wine/{id}/photo`도 웹 세션만 받음), 원두 상세·취향·추출 설정(취향·추출은 `webOnlyCommands`), 가족 요약(병 수는 `wine_list`의 `total_bottles`). 통합: `wine_save`, `wine_fix_record`(구입가·병 수·위치·취소), 잔 목록은 `wine_get_pairing_context`, `coffee_list`·`coffee_save_brand`·`coffee_save_bean`, `asset_prepare_record`(분류 기준·분류·소유자), `asset_get_summary`(추이 포함). `wine_get`에 `events`를 더했다. 저장은 모두 기존 `execute` 명령을 쓰며 웹 명령은 그대로다. migration 없음.
+- 새 scope `baby:write`와 `baby_record_movement`(꼬미 태동 추가만).
+- lint·typecheck·운영 빌드 통과. 로컬 `daily_test`에서 테스트 95건 모두 통과(OAuth 연결 해제 포함, 이번에는 DB 시계가 호스트와 같았음). 같은 DB에 `mcpHandler`로 `tools/list`와 도구 호출을 확인: scope별 노출, 안내와 도구 이름 일치, 태동 지금·N분 전·지난 시각·어제, 재시도 중복 없음, 권한 없는 연결과 임신 조회·통증 추가 거부, 와인 등록·수정·입고·소비·정정 4종·재고/version 충돌 거부, 커피·자산·집밥·냉장고. `asset_update_item`·`asset_delete_snapshot`은 정의를 그대로 옮겼고 호출은 하지 않았다. 임시 스크립트는 지웠다.
+- 개발 서버 375px 둘러보기에서 설정 안내 24개·가로 넘침 없음, 로그인 세션의 와인 사진 조회 정상, 토큰만 보낸 사진 요청 거부, discovery·401 challenge에 `baby:write` 포함 확인.
+- 확인하지 못한 것: 실제 Claude 커넥터 재추가와 동의 화면, 아이폰 음성으로 태동 저장, 운영 배포.
+
 ## 2026-12-31 설정의 Siri 단축어 안내
 
 - 설정의 "iOS 단축어 · Siri" 카드에 MCP 안내와 같은 모양으로 부르는 말 예시, 사용할 수 있는 기능(지금은 태동 1개: URL 복사, 단축어 이름별 본문 값, Siri의 대답), 만드는 방법, 문제 해결·토큰 관리를 더했다. 서버·API·migration·MCP 변경 없음.

@@ -585,7 +585,10 @@ export const commandScopes: Record<Operation, Scope | null> = {
 // 냉장고도 넣기(fridge_add)와 조회만 연다. 장을 봐 온 것을 말로 한 번에 넣는 일이라 도구로 받는다.
 // 빼기·되돌리기·칸 옮기기·이름 고치기는 냉장고 앞에서 타일을 보고 하는 일이라 웹 화면에 둔다.
 // 명품은 사진과 함께 화면에서 적는 기록이라 MCP 도구로 열지 않는다.
+// 원두 취향·추출 설정과 와인 사진은 화면에서 적는다(2026-12 MCP 정리).
 export const webOnlyCommands = new Set<Operation>([
+  "coffee_save_preference",
+  "coffee_log_brew_setting",
   "luxury_item_create",
   "luxury_item_update",
   "luxury_item_delete",

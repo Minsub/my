@@ -17,7 +17,6 @@ flowchart LR
   MCP --> Assets
   Assets --> DB[(Neon PostgreSQL)]
   Browser --> Photos[/api/wine/id/photo]
-  MCP --> Upload[uploadWinePhoto]
   Photos --> Upload
   Snapshot --> DB[(Neon PostgreSQL)]
   Execute --> DB
@@ -45,8 +44,8 @@ flowchart LR
 | `src/server/db.ts` | pg Pool(max 5), 파라미터 쿼리, transaction, DATE 문자열 파서 |
 | `src/server/security.ts` | webActor/mcpActor, 활성 멤버십·scope, Origin, DB 기반 rateLimit, 오류 응답 |
 | `src/server/auth.ts` | Google 로그인, OWNER_EMAIL 최초 소유자, 초대 검증, OAuth/JWT 발급·폐기 |
-| `src/server/mcp.ts` | 40개 도구 등록, scope별 노출, 서비스 호출, 결과·오류 변환 |
-| `src/lib/mcp-guide.ts`, `src/components/mcp-guide.tsx` | 설정에서 보여주는 도구 목록과 사용 안내 |
+| `src/server/mcp.ts` | 24개 도구 등록(여는 것만 적는 목록), 등록·수정과 와인 정정 명령 묶기, scope별 노출, 서비스 호출, 결과·오류 변환 |
+| `src/lib/mcp-guide.ts`, `src/components/mcp-guide.tsx` | 설정에서 보여주는 도구 목록과 사용 안내. 도구 이름의 기준이라 여기에 없으면 서버 등록이 타입 오류다 |
 | `src/server/wine-photos.ts` | 사진 검증·압축·권한·버전·중복 방지·저장 |
 | `src/lib/wine-cellar.ts` | 웹·MCP가 공유하는 최근 구입가/평점 계산, 필터·정렬, 가격 구간, 공유 페이지 타입 |
 | `src/server/wine-placements.ts`, `src/components/wine-cellar-map.tsx` | 셀러 위치(층별 병 수) 규칙과 셀러 배치 화면·위치 수정 시트. 층 수·용량은 `lib/wine-cellar.ts` 상수 |
@@ -70,7 +69,7 @@ Actor는 `{userId, householdId, role, scopes, channel, clientId?}`다. 입력에
 
 웹은 Better Auth 세션, MCP는 OAuth Bearer token을 사용한다. Google access token을 MCP에 재사용하지 않는다. MCP는 DCR, Authorization Code+PKCE(S256), discovery, resource 검증, refresh를 지원한다. CIMD 전용 연결은 구현하지 않았다. access token 15분, refresh token 30일 설정이다.
 
-scope는 `coffee:read/write`, `wine:read/write`, `asset:read/write`, `meal:read/write`(냉장고 `fridge_*`도 같이 쓴다). 명품 `luxury_*`는 `asset:*`를 같이 쓴다. 명령별 scope는 `src/lib/contracts.ts`의 `commandScopes`가 단일 기준이며 `Record<Operation, Scope | null>`이라 새 명령을 넣지 않으면 타입 검사가 실패한다. 접두사 추론을 쓰면 새 도메인이 `wine:write`로 공개된다. discovery와 401 challenge는 `allScopes`에서 파생한다. 다만 발급되는 access token의 scope는 `oauthResource` 행의 `allowedScopes`와 교집합으로 좁혀지고, 이 행은 `auth.ts`의 `resources` 설정에서 시드된다. 기본 시드 모드가 `insertOnly`라 한번 만들어진 행은 갱신되지 않으므로 `resourceSeedMode: "merge"`를 유지해야 `allScopes`에 추가한 scope가 실제 토큰까지 전달된다. 교집합이 비지 않으면 조용히 깎이므로 오류가 나지 않는다. scope만으로 소유권을 대체하지 않는다. 관리자는 공용 항목을 수정할 수 있고 구성원은 본인이 만든 항목을 수정한다. 평가·세팅은 본인 기록이다. 본인 AI 연결을 해제하면 저장된 동의와 토큰 및 JWT 발급시각 차단으로 기존 토큰이 무효화된다. 매 요청 활성 멤버십을 확인한다.
+scope는 `coffee:read/write`, `wine:read/write`, `asset:read/write`, `meal:read/write`(냉장고 `fridge_*`도 같이 쓴다). 명품 `luxury_*`는 `asset:*`를 같이 쓴다. `baby:write`는 MCP의 꼬미 태동 추가(`baby_record_movement`)만 허용하며 조회 scope는 없다. 명령별 scope는 `src/lib/contracts.ts`의 `commandScopes`가 단일 기준이며 `Record<Operation, Scope | null>`이라 새 명령을 넣지 않으면 타입 검사가 실패한다. 접두사 추론을 쓰면 새 도메인이 `wine:write`로 공개된다. discovery와 401 challenge는 `allScopes`에서 파생한다. 다만 발급되는 access token의 scope는 `oauthResource` 행의 `allowedScopes`와 교집합으로 좁혀지고, 이 행은 `auth.ts`의 `resources` 설정에서 시드된다. 기본 시드 모드가 `insertOnly`라 한번 만들어진 행은 갱신되지 않으므로 `resourceSeedMode: "merge"`를 유지해야 `allScopes`에 추가한 scope가 실제 토큰까지 전달된다. 교집합이 비지 않으면 조용히 깎이므로 오류가 나지 않는다. scope만으로 소유권을 대체하지 않는다. 관리자는 공용 항목을 수정할 수 있고 구성원은 본인이 만든 항목을 수정한다. 평가·세팅은 본인 기록이다. 본인 AI 연결을 해제하면 저장된 동의와 토큰 및 JWT 발급시각 차단으로 기존 토큰이 무효화된다. 동적 등록된 AI 클라이언트는 등록할 때의 scope만 요청할 수 있어(`client.scopes`), 새 scope는 AI 앱에서 커넥터를 삭제하고 다시 추가해야 받는다. 같은 등록으로 새 scope를 요청하면 `invalid_scope`다. 매 요청 활성 멤버십을 확인한다.
 
 **iOS 단축어(Siri)는 별도 개인 토큰을 쓴다.** 단축어는 웹 쿠키나 15분짜리 OAuth 토큰을 갱신할 수 없어, `/settings`에서 만든 만료 없는 토큰을 `Authorization: Bearer mono_…` 헤더로 받는다(접속 로그에 남는 URL에는 넣지 않는다). `shortcut_tokens`(027)에는 SHA-256만 저장하고 원문은 만들 때 한 번만 보여준다. `server/shortcuts.ts`의 `shortcutActor`가 해제 여부·토큰 scope·활성 멤버십을 매번 확인하고 `channel: "shortcut"`, 빈 `scopes`의 Actor를 만들므로 공통 명령·MCP에는 쓸 수 없다. 쿠키를 받지 않아 `/api/shortcuts/movement`에는 sameOrigin이 없다. 지금 허용하는 일은 `baby:movement`(태동 추가) 하나이며, 다른 기능을 열 때는 새 scope를 더하고 기존 토큰의 권한은 넓히지 않으며 설정 화면 안내인 `lib/shortcut-guide.ts`에도 항목을 더한다. 구성원 접근을 해제하면 토큰도 함께 해제한다. 만드는 법은 [꼬미 문서](kkomi/README.md#ios-단축어siri로-태동-기록)에 있다.
 
@@ -90,7 +89,7 @@ UI 숨김은 보안 검사가 아니다. 쿠키 기반 변경은 sameOrigin, 모
 
 ## 사진과 영속성
 
-와인 사진은 `wine_photos.content`의 bytea다. 원본 최대 약 2MB를 검증하고 최대 1,000px/300KB WebP로 축소, EXIF/위치정보를 제거한다. 원본은 보관하지 않는다. `wine_photo_requests`로 멱등성을 처리한다. `/api/wine/{id}/photo`는 세션 또는 wine:read 토큰을 검사한다. `?v=version` 요청은 `private, max-age=31536000, immutable`, 그 외는 private/no-store로 반환한다. 공유 링크의 사진은 별도 `/api/share/wine/{token}/photo/{id}`가 공유에 든 와인만 private 1시간 캐시로 반환한다. 목록에는 has_photo만 넣는다.
+와인 사진은 `wine_photos.content`의 bytea다. 원본 최대 약 2MB를 검증하고 최대 1,000px/300KB WebP로 축소, EXIF/위치정보를 제거한다. 원본은 보관하지 않는다. `wine_photo_requests`로 멱등성을 처리한다. `/api/wine/{id}/photo`는 웹 세션만 받는다(MCP 토큰·도구 없음). `?v=version` 요청은 `private, max-age=31536000, immutable`, 그 외는 private/no-store로 반환한다. 공유 링크의 사진은 별도 `/api/share/wine/{token}/photo/{id}`가 공유에 든 와인만 private 1시간 캐시로 반환한다. 목록에는 has_photo만 넣는다.
 
 커피 브랜드 대표 이미지는 `coffee_brand_photos.content`의 bytea이며 같은 `normalizePhoto`를 쓴다. `/api/coffee/brands/{id}/photo`는 웹 세션만 받는다(업로드·조회 모두 MCP 토큰 불가). 브랜드 version으로 캐시 주소를 바꾼다. 원두 image_url은 외부 HTTPS 주소다. 와인 사진과 혼동하지 않는다. Vercel Blob/S3는 현재 필요 없으며 서버리스 파일시스템에는 영구 데이터를 저장하지 않는다. 사진 저장 방식을 바꿀 기준과 절차는 [사진 저장 방식](image-storage.md)에 있다. `db:export`는 사진 base64도 포함하지만 인증·이관 원본까지 복원하는 도구는 아니다.
 

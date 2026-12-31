@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
   webActor,
-  mcpActor,
   sameOrigin,
   requireScope,
   rateLimit,
@@ -11,17 +10,13 @@ import {
 import { query } from "@/server/db";
 import { uploadWinePhoto } from "@/server/wine-photos";
 export const runtime = "nodejs";
-async function actor(request: Request, write = false) {
-  if (request.headers.has("authorization")) return mcpActor(request);
-  if (write) sameOrigin(request);
-  return webActor(request.headers);
-}
 export async function GET(
   request: Request,
   ctx: { params: Promise<{ id: string }> },
 ) {
   try {
-    const a = await actor(request);
+    // 와인 사진은 웹 화면에서만 보고 올린다. AI 연결 토큰은 받지 않는다.
+    const a = await webActor(request.headers);
     requireScope(a, "wine:read");
     const { id } = await ctx.params;
     z.uuid().parse(id);
@@ -50,7 +45,8 @@ export async function POST(
   ctx: { params: Promise<{ id: string }> },
 ) {
   try {
-    const a = await actor(request, true);
+    sameOrigin(request);
+    const a = await webActor(request.headers);
     requireScope(a, "wine:write");
     await rateLimit("photo:" + a.userId, 12);
     const reader = request.body?.getReader();

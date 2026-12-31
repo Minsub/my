@@ -58,11 +58,11 @@
 - 기록 이력 화면 아래 **부동산 순자산** 칸에 월별 기록(최신 달 위, 금액·직전 대비)과 고치기·지우기가 있다. 입력 창은 월과 금액 하나를 받고, 지난달 값을 함께 보여 준다. 몇 달치를 이어서 넣을 수 있도록 **저장해도 창을 닫지 않는다.** 월을 바꾸면 그 달에 이미 적은 값이 채워지고 저장하면 고친다.
 - 추이: 총자산과 순증감, 항목별 증감·흐름·히트맵, 원화 증감, 연평균 증가율, 가장 크게 움직인 항목에 모두 들어간다. 처음 적은 달에 총자산이 계단처럼 오르므로 **부동산 가리기**(`?realty=hide`)로 금융자산만 볼 수 있다.
 - **부동산 가리기는 현황과 추이 모두에 있고** 같은 주소 조건이라 탭을 옮겨도 이어진다. 켜면 서버가 부동산을 빼고 다시 계산하므로 총자산·비율·구성·주식 그룹의 총자산 대비 비중·자산 복사 글에서 모두 빠진다.
-- 쓰기는 웹 전용 명령 `asset_save_real_estate`·`asset_delete_real_estate`(scope `asset:write`, `webOnlyCommands`)다. 사람이 시세·대출 잔액을 보고 적는 값이라 MCP 쓰기 도구로 열지 않는다. MCP 조회(`asset_get_summary`·`asset_list_snapshots`)의 전체 합계에는 웹과 같은 규칙으로 들어간다.
+- 쓰기는 웹 전용 명령 `asset_save_real_estate`·`asset_delete_real_estate`(scope `asset:write`, `webOnlyCommands`)다. 사람이 시세·대출 잔액을 보고 적는 값이라 MCP 쓰기 도구로 열지 않는다. MCP 조회(`asset_get_summary`)의 전체 합계에는 웹과 같은 규칙으로 들어간다.
 
 #### 공통
 
-- **자산 기록은 CSV 업로드다**(`asset-upload.tsx`). 자산 목록은 수십 줄이라 화면에서 한 칸씩 넣을 것이 아니다. 창에서 소유자·기준일을 고르고 CSV 한 장을 올린다. 열 규격은 `assetCsvColumns` 한 곳에서 정하고, 업로드 창의 "CSV 열 규격 보기"와 `asset_get_classification_rules`의 `csv_contract`가 같은 값을 읽는다.
+- **자산 기록은 CSV 업로드다**(`asset-upload.tsx`). 자산 목록은 수십 줄이라 화면에서 한 칸씩 넣을 것이 아니다. 창에서 소유자·기준일을 고르고 CSV 한 장을 올린다. 열 규격은 `assetCsvColumns` 한 곳에서 정하고, 업로드 창의 "CSV 열 규격 보기"와 `asset_prepare_record`의 `csv_contract`가 같은 값을 읽는다.
 - CSV 검사는 **한 줄이라도 문제가 있으면 저장하지 않는다.** 절반만 저장하면 그 날짜가 통째로 망가진다. 모르는 열 이름은 오류다(오타난 열을 조용히 무시하면 그 칸의 값이 사라진다). 금액은 1원 이상 정수이고 쉼표·`원`은 걷어낸다. 수익률은 `%` 기호가 있으면 백분율, 없으면 비율로 읽는다. 상위그룹·통화종류·자산종류는 저장하지 않지만 자산그룹에서 유도한 값과 어긋나면 행이 밀렸다는 신호이므로 거부한다. CSV의 기준일·구성원은 화면에서 고른 값과 같아야 한다.
 - 내보내기 CSV의 열 이름을 그대로 쓴다. 내보내서 고치고 다시 올리는 길이 막히면 안 된다.
 | `/cash`, `/cash/old` | 가계부. URL은 그대로 두고 상위 메뉴만 자산관리로 묶었다 | 기존 그대로 |
@@ -167,15 +167,12 @@
 
 ## MCP
 
-`asset:read` / `asset:write` scope를 새로 쓴다. **기존 AI 연결에는 자동으로 부여되지 않는다.** 설정 화면에서 연결을 해제하고 다시 연결해야 자산 도구가 보인다.
+`asset:read` / `asset:write` scope를 새로 쓴다. **기존 AI 연결에는 자동으로 부여되지 않는다.** AI 앱에서 커넥터를 삭제하고 다시 추가해야 자산 도구가 보인다.
 
 | 도구 | scope | 용도 |
 |---|---|---|
-| `asset_get_classification_rules` | asset:read | 그룹·우선순위 규칙·금액 단위·저장 규칙 |
-| `asset_classify_rows` | asset:read | 원본 행을 규칙으로만 분류한 결과와 `needs_review` |
-| `asset_list_owners` | asset:read | 소유자와 최신 등록일·총액 |
-| `asset_get_summary` | asset:read | 최신 기간 구성·증감·CAGR·통화 비중. 전체 합계에는 부동산 순자산 포함(`real_estate_included`) |
-| `asset_list_snapshots` | asset:read | 기간별 시계열 |
+| `asset_prepare_record` | asset:read | 기록 준비. 소유자 목록과 분류 기준(그룹·우선순위 규칙·금액 단위·저장 규칙), `rows`를 보내면 기준 대신 규칙으로만 분류한 결과와 `needs_review` |
+| `asset_get_summary` | asset:read | 최신 기간 구성·증감·CAGR·통화 비중. 전체 합계에는 부동산 순자산 포함(`real_estate_included`). `history: true`면 기간별 시계열(`points`, 범위는 `from`·`to`) |
 | `asset_list_items` | asset:read | 한 기간·한 묶음의 원본 종목 |
 | `asset_list_records` | asset:read | 등록 이력과 한 건의 원본 항목 전체 |
 
@@ -184,11 +181,11 @@
 | `asset_update_item` | asset:write | 저장된 항목 한 줄의 자산그룹·금액 수정 |
 | `asset_delete_snapshot` | asset:write | 잘못 등록한 날짜 삭제 |
 
-권장 순서: `asset_get_classification_rules` → (필요하면 `asset_classify_rows`) → `asset_list_owners` → `asset_record_snapshot`.
+권장 순서: `asset_prepare_record` → (필요하면 `rows`를 넣어 한 번 더) → `asset_record_snapshot`.
 
 **소유자 등록(`asset_save_owner`)은 MCP 도구로 내보내지 않는다.** `contracts.ts`의 `webOnlyCommands`에 있고, `execute`가 web이 아닌 채널을 거부한다. 소유자는 공간 안의 라벨이라 AI가 임의로 만들면 같은 사람이 두 이름으로 갈린다. 없는 이름을 만나면 `asset_record_snapshot`이 현재 소유자 목록과 함께 자산현황 화면의 "소유자 추가"를 안내한다.
 
-**저장 단위는 원본 종목 한 줄이다.** 007이 그룹 합계 테이블을 항목 테이블로 바꿨으므로 룰 응답의 `instructions`와 `write_contract`가 "원본 한 행이 `items` 한 개"라고 지시하고, 그룹 합계는 서버가 항목에서 계산한다. 합산하라는 옛 안내가 남아 있으면 AI가 `items`의 `name`에 종목명 대신 그룹명을 넣어 저장하고, 그룹을 눌러도 무엇이 들어 있는지 볼 수 없게 된다. `asset_classify_rows`가 돌려주는 그룹별 합계는 저장용이 아니라 합계 대조용이라 `group_totals_for_check`라는 이름을 쓴다.
+**저장 단위는 원본 종목 한 줄이다.** 007이 그룹 합계 테이블을 항목 테이블로 바꿨으므로 룰 응답의 `instructions`와 `write_contract`가 "원본 한 행이 `items` 한 개"라고 지시하고, 그룹 합계는 서버가 항목에서 계산한다. 합산하라는 옛 안내가 남아 있으면 AI가 `items`의 `name`에 종목명 대신 그룹명을 넣어 저장하고, 그룹을 눌러도 무엇이 들어 있는지 볼 수 없게 된다. `asset_prepare_record`가 `rows`를 받았을 때 돌려주는 그룹별 합계는 저장용이 아니라 합계 대조용이라 `group_totals_for_check`라는 이름을 쓴다.
 
 명령별 scope는 `src/lib/contracts.ts`의 `commandScopes`가 단일 기준이다. `Record<Operation, Scope | null>`이므로 명령을 추가하고 맵에 넣지 않으면 타입 검사가 실패한다. 접두사 추론을 쓰던 예전 방식은 새 도메인을 `wine:write`로 흘려보냈다.
 

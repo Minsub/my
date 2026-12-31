@@ -184,7 +184,7 @@ export function AssetUpload({
             <p className="muted small">
               첫 줄이 열 이름이고 순서는 자유입니다. 목록에 없는 열이 하나라도
               있으면 올리지 않습니다. AI에게는{" "}
-              <code>asset_get_classification_rules</code>의{" "}
+              <code>asset_prepare_record</code>의{" "}
               <code>csv_contract</code>를 따르라고 하면 같은 규격이 나옵니다.
             </p>
             <table className="asset-table">

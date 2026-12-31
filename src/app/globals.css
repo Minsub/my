@@ -4023,7 +4023,6 @@ input[type="checkbox"] {
   line-height: 1.8;
   border-radius: 0 8px 8px 0;
 }
-.mcp-photo-guide,
 .mcp-rules {
   border: 1px solid #e3e3d9;
   border-radius: 12px;
@@ -4094,7 +4093,6 @@ input[type="checkbox"] {
   }
 }
 @media (max-width: 600px) {
-  .mcp-photo-guide,
   .mcp-rules,
   .mcp-tool-group {
     padding-left: 12px;

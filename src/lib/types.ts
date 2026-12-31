@@ -7,7 +7,8 @@ export type Scope =
   | "asset:read"
   | "asset:write"
   | "meal:read"
-  | "meal:write";
+  | "meal:write"
+  | "baby:write";
 export type Actor = {
   userId: string;
   householdId: string;
@@ -167,6 +168,8 @@ export const allScopes: Scope[] = [
   "asset:write",
   "meal:read",
   "meal:write",
+  // 꼬미 태동 추가 전용. 임신 기록 조회 권한은 만들지 않는다.
+  "baby:write",
 ];
 export const roastOptions = ["약배전", "중배전", "강배전"];
 export const wineTypes = [

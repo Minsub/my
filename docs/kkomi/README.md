@@ -110,7 +110,7 @@
 
 ## 권한과 경계
 
-- 웹 전용. `actor.channel !== "web"`이면 거부하고 MCP 도구·scope를 추가하지 않았다(2026-09 결정). 예외는 iOS 단축어 토큰(`channel: "shortcut"`)의 태동 추가뿐이며 조회·수정·삭제와 다른 타입은 거부한다.
+- 웹 전용. `actor.channel !== "web"`이면 거부한다. 예외는 태동 추가뿐이며 iOS 단축어 토큰(`channel: "shortcut"`)과 `baby:write`를 허용한 AI 연결(`channel: "mcp"`)이 쓴다. 두 경로 모두 조회·수정·삭제와 다른 타입은 거부한다.
 - 모든 조회·수정은 인증된 Actor의 `household_id` 조건을 쓴다. 공간의 활성 구성원만 읽는다.
 - 수정·삭제는 기록한 사람 또는 관리자만 가능하고 `expected_version`이 맞아야 한다(409 `VERSION_CONFLICT`).
 - 진료·검사 상세·복사는 공간 구성원 모두 가능하다. 수정·삭제 권한은 다른 타입과 같다.
@@ -124,6 +124,14 @@
 | `GET /api/baby/pregnancy` | `{ settings, events }`. 배뭉침·통증·출혈은 최근 5000건, 태동은 따로 최근 5000건, 진료·검사·산모는 추이 그래프용으로 모두 |
 | `POST /api/baby/pregnancy` | `action`: `create`(request_key), `update`(id, expected_version, keep_photo_ids), `delete`(id, expected_version), `settings`(due_date, pre_weight_kg, expected_version; 처음은 0). 진료·검사는 `kind: "checkup"`과 `cervix_length_cm`·`amniotic_fluid`·`fetal_heart_rate`·`fetal_weight_g`(모두 nullable). 산모는 `kind: "body"`와 `weight_kg`·`belly_cm`(nullable, 하나 이상) |
 | `GET /api/baby/pregnancy/photo/{id}` | WebP 사진 |
+
+## AI 음성(MCP)으로 태동 기록
+
+`baby_record_movement`(scope `baby:write`). 아이폰 단축어의 "Claude > 음성 대화 시작"처럼 AI를 음성으로 켠 뒤 "방금 태동 세게 왔어", "10분 전에 약하게 있었어"라고 말하면 저장한다.
+
+- 입력: `idempotency_key`, `level`(상·중·하), 선택 `minutes_ago`(0~1440) 또는 `at`(한국 시각 HH:MM, 지난 24시간 안의 그 시각. 아직 오지 않은 시각이면 어제). 둘 다 없으면 지금.
+- 결과: 읽어줄 문장 `message`, 저장한 시각, 그날(서울) 공간 전체 횟수. 같은 키·같은 강도는 처음 기록을 돌려주고, 같은 키·다른 강도는 409 `IDEMPOTENCY_CONFLICT`.
+- 임신 정보는 민감하므로 다른 도메인 scope에 얹지 않고 따로 동의를 받는다. 기존 AI 연결은 커넥터를 삭제하고 다시 추가해야 이 도구가 보인다.
 
 ## iOS 단축어(Siri)로 태동 기록
 

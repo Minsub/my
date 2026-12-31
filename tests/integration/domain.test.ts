@@ -386,7 +386,7 @@ describe("family and domain integrity", () => {
     const body = await response.text();
     expect(response.status, body).toBe(200);
     expect(body).toContain("wine_consume");
-    expect(body).not.toContain("coffee_create_bean");
+    expect(body).not.toContain("coffee_save_bean");
     const legacy = await mcpHandler(actor)(
       new Request("http://localhost:3000/api/mcp", {
         method: "POST",
@@ -417,7 +417,7 @@ describe("family and domain integrity", () => {
           id: 3,
           method: "tools/call",
           params: {
-            name: "wine_create",
+            name: "wine_save",
             arguments: {
               idempotency_key: key(),
               name: "OAuth MCP에서 등록",
@@ -697,15 +697,14 @@ describe("asset snapshots", () => {
     const tools = await mcpToolNames(wineOnly);
     expect(tools).toContain("wine_consume");
     expect(tools).not.toContain("asset_record_snapshot");
-    expect(tools).not.toContain("asset_get_classification_rules");
+    expect(tools).not.toContain("asset_prepare_record");
     const assetReader: Actor = {
       ...owner,
       channel: "mcp",
       scopes: ["asset:read"],
     };
     const readTools = await mcpToolNames(assetReader);
-    expect(readTools).toContain("asset_get_classification_rules");
-    expect(readTools).toContain("asset_list_owners");
+    expect(readTools).toContain("asset_prepare_record");
     expect(readTools).not.toContain("asset_record_snapshot");
     // 소유자 등록은 웹 전용이다. asset:write를 줘도 도구로 나가지 않고 MCP 채널에서 거부한다.
     const assetWriter: Actor = {

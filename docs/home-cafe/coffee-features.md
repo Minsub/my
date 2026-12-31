@@ -26,7 +26,7 @@
 ## 취향 기록
 
 - 추천(추천/보통/비추천)과 메모만 입력한다. 경험을 고르는 칸은 없다. 기록하면 그 사용자에게 먹어봄이 된다. 아무것도 고르지 않고 저장해도 "먹어봤다"는 기록으로 남는다.
-- 서버는 `coffee_preferences.status`를 항상 `먹어봄`으로 쓴다(열은 호환용). MCP `coffee_save_preference`는 `status` 입력을 받지 않는다.
+- 서버는 `coffee_preferences.status`를 항상 `먹어봄`으로 쓴다(열은 호환용). 취향과 추출 설정은 웹에서만 적고 본다. MCP는 원두·브랜드 조회(`coffee_list`)와 등록·수정(`coffee_save_bean`·`coffee_save_brand`)만 연다.
 - 평가 내용은 사용자별로 분리하고 추천 집계는 공유한다.
 
 ## 원두 상세 `/coffee/beans/{id}`

@@ -106,7 +106,7 @@ Airtable JSON `{records:[{id,fields}]}`만 지원한다. `npm run db:import -- /
 | DB relation 오류 | 환경/branch/database와 app_migrations 적용 상태 |
 | 수정 409 | version 충돌 또는 같은 키의 다른 입력. 재조회 후 구분 |
 | MCP 401 | resource/issuer/만료/동의 폐기/현재 활성 멤버십 |
-| 도구 일부 없음 | 연결 scope. 새로운 권한은 다시 동의해야 함 |
+| 도구 일부 없음 | 연결 scope. 새로운 권한은 AI 앱에서 커넥터를 삭제하고 다시 추가해야 함 |
 | 사진 실패 | JPEG/PNG/WebP, 크기, 권한/version. 서버는 URL 사진 수집을 하지 않음 |
 | 변경이 안 보임 | 다른 DB 환경, 새로고침, 정확한 commit 배포 여부 |
 

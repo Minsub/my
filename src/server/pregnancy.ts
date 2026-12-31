@@ -31,17 +31,13 @@ import {
   WEIGHT_MIN_KG,
 } from "@/lib/pregnancy";
 
-// 꼬미 기록은 웹 전용이다. MCP에는 공개하지 않는다.
-// 예외는 iOS 단축어의 태동 추가 하나이며 runPregnancyCommand가 그 경우에만 allowShortcut을 켠다.
-async function access(
-  actor: Actor,
-  client?: PoolClient,
-  allowShortcut = false,
-) {
-  if (
-    actor.channel !== "web" &&
-    !(allowShortcut && actor.channel === "shortcut")
-  )
+// 꼬미 기록은 웹 전용이다. 예외는 태동 추가 하나이며 iOS 단축어와 baby:write를 허용한 AI 연결(MCP)이 쓴다.
+// runPregnancyCommand가 그 경우에만 movementOnly를 켠다.
+async function access(actor: Actor, client?: PoolClient, movementOnly = false) {
+  const outside =
+    actor.channel === "shortcut" ||
+    (actor.channel === "mcp" && actor.scopes.includes("baby:write"));
+  if (actor.channel !== "web" && !(movementOnly && outside))
     throw new AppError(
       "FORBIDDEN",
       "꼬미 기록은 웹에서만 사용할 수 있습니다.",
@@ -564,19 +560,86 @@ export async function recordShortcutMovement(actor: Actor, level: unknown) {
       "INVALID_INTENSITY",
       "태동 강도는 상, 중, 하 중에서 골라 주세요.",
     );
-  await runPregnancyCommand(actor, {
+  return (await recordMovement(actor, intensity, randomUUID(), new Date()))
+    .message;
+}
+const seoulDay = (d: Date) =>
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(d);
+const seoulTime = (d: Date) =>
+  new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(d);
+// 태동 한 건을 남기고 소리 내어 읽기 좋은 문장과 그날(서울) 공간 전체 횟수를 돌려준다.
+async function recordMovement(
+  actor: Actor,
+  intensity: number,
+  requestKey: string,
+  at: Date,
+) {
+  const { event } = (await runPregnancyCommand(actor, {
     action: "create",
-    request_key: randomUUID(),
+    request_key: requestKey,
     kind: "movement",
-    started_at: new Date().toISOString(),
+    started_at: at.toISOString(),
     intensity,
-  });
+  })) as { event: PregnancyEvent };
+  // 같은 키로 다시 온 요청은 처음 저장한 기록을 돌려받는다. 다른 내용이면 저장된 척하지 않는다.
+  if (event.kind !== "movement" || event.intensity !== intensity)
+    throw new AppError(
+      "IDEMPOTENCY_CONFLICT",
+      "같은 요청 키에 다른 내용이 전달되었습니다.",
+      409,
+    );
+  const saved = new Date(event.started_at);
+  const day = seoulDay(saved);
   const [{ count }] = await query<{ count: number }>(
     `SELECT count(*)::int AS count FROM pregnancy_events WHERE household_id=$1 AND kind='movement'
-     AND started_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul'`,
-    [actor.householdId],
+     AND (started_at AT TIME ZONE 'Asia/Seoul')::date=$2::date`,
+    [actor.householdId, day],
   );
-  return `태동 ${label}, 기록했어요. 오늘 ${count}번째예요.`;
+  const label = movementIntensityLabel[intensity - 1];
+  const today = day === seoulDay(new Date());
+  return {
+    message: today
+      ? `태동 ${label}, 기록했어요. 오늘 ${count}번째예요.`
+      : `어제 ${seoulTime(saved)} 태동 ${label}, 기록했어요. 어제는 모두 ${count}번이에요.`,
+    level: label,
+    recorded_at: saved.toISOString(),
+    day_count: count,
+  };
+}
+// AI 연결(MCP)의 태동 추가. 시각은 "몇 분 전"이나 "몇 시"로 말한 것을 지난 24시간 안에서 정한다.
+export async function recordMcpMovement(
+  actor: Actor,
+  input: {
+    idempotency_key: string;
+    level: (typeof movementIntensityLabel)[number];
+    minutes_ago?: number;
+    at?: string;
+  },
+) {
+  if (input.minutes_ago !== undefined && input.at !== undefined)
+    throw new AppError(
+      "INVALID_INPUT",
+      "minutes_ago와 at 중 하나만 보내주세요.",
+    );
+  const now = Date.now();
+  let time = now - (input.minutes_ago ?? 0) * 60000;
+  if (input.at) {
+    time = new Date(
+      `${seoulDay(new Date(now))}T${input.at}:00+09:00`,
+    ).getTime();
+    if (time > now) time -= 24 * 60 * 60000;
+  }
+  return recordMovement(
+    actor,
+    movementIntensityLabel.indexOf(input.level) + 1,
+    input.idempotency_key,
+    new Date(time),
+  );
 }
 
 export async function readPregnancyPhoto(actor: Actor, id: string) {

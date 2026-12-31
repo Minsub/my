@@ -951,7 +951,7 @@ export const naverStockSearchUrl = (name: string) =>
 
 // ---- 업로드 CSV ----
 // 화면에서 항목을 하나씩 입력하는 대신 CSV 한 장을 올린다. 자산 목록은 수십 줄이라 손으로 넣을 것이 아니다.
-// 규격은 여기 한 곳에서 정하고, 업로드 화면과 asset_get_classification_rules가 같은 값을 읽는다.
+// 규격은 여기 한 곳에서 정하고, 업로드 화면과 asset_prepare_record가 같은 값을 읽는다.
 // 열 이름은 내보내기 CSV와 같게 둔다. 내보내서 고치고 다시 올리는 길이 막히면 안 된다.
 export type AssetCsvColumn = {
   name: string;
