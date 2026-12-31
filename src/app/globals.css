@@ -4041,6 +4041,9 @@ input[type="checkbox"] {
   display: grid;
   gap: 10px;
 }
+.mcp-guide > h3 + .mcp-tool-groups {
+  margin-top: 10px;
+}
 .mcp-tool-group {
   border: 1px solid #e2e4d9;
   border-radius: 12px;
@@ -4066,14 +4069,20 @@ input[type="checkbox"] {
   color: #657559;
   margin: 4px 0 0 16px;
 }
+.shortcut-feature .connection-url {
+  margin-top: 14px;
+}
+.shortcut-feature dl,
 .mcp-tool dl {
   margin: 14px 0 20px;
 }
+.shortcut-feature dt,
 .mcp-tool dt {
   font-weight: 600;
   font-size: 12px;
   margin: 12px 0 4px;
 }
+.shortcut-feature dd,
 .mcp-tool dd {
   margin: 0;
   color: #62675d;

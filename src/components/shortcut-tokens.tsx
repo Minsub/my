@@ -1,54 +1,17 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { Check, Copy, Mic, Plus, Unplug } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Mic, Plus, Unplug } from "lucide-react";
+import { CopyField } from "./copy-field";
+import { ShortcutGuide } from "./shortcut-guide";
 import { dateLabel } from "@/lib/format";
 import type { ShortcutToken } from "@/lib/shortcuts";
-const subscribe = () => () => {};
-const getMovementUrl = () => `${window.location.origin}/api/shortcuts/movement`;
-const getServerUrl = () => "";
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   const body = await response.json().catch(() => null);
   if (!response.ok) throw Error(body?.error?.message ?? "처리하지 못했습니다.");
   return body.data;
 }
-function CopyField({
-  label,
-  value,
-  onError,
-}: {
-  label: string;
-  value: string;
-  onError: (message: string) => void;
-}) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <label className="connection-url">
-      <span>{label}</span>
-      <div>
-        <input readOnly value={value} aria-label={label} />
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={`${label} 복사`}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(value);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            } catch {
-              onError("값을 선택해 직접 복사해주세요.");
-            }
-          }}
-        >
-          {copied ? <Check size={17} /> : <Copy size={17} />}
-        </button>
-      </div>
-    </label>
-  );
-}
 export function ShortcutTokens({ demo = false }: { demo?: boolean }) {
-  const url = useSyncExternalStore(subscribe, getMovementUrl, getServerUrl);
   const [tokens, setTokens] = useState<ShortcutToken[]>([]),
     [created, setCreated] = useState<{ id: string; token: string } | null>(
       null,
@@ -96,10 +59,10 @@ export function ShortcutTokens({ demo = false }: { demo?: boolean }) {
         </button>
       </div>
       <p className="muted">
-        단축어로 태동을 기록할 수 있어요. 토큰은 태동 추가에만 쓰이고 해제할
-        때까지 유효합니다. 토큰을 넣은 단축어는 다른 사람과 공유하지 마세요.
+        iPhone 단축어와 Siri로 기록을 남길 수 있어요. 토큰은 아래 기능에만
+        쓰이고 해제할 때까지 유효합니다. 토큰을 넣은 단축어는 다른 사람과
+        공유하지 마세요.
       </p>
-      <CopyField label="태동 기록 주소" value={url} onError={setError} />
       {created && (
         <>
           <CopyField
@@ -153,6 +116,7 @@ export function ShortcutTokens({ demo = false }: { demo?: boolean }) {
           {error}
         </p>
       )}
+      <ShortcutGuide onError={setError} />
     </section>
   );
 }

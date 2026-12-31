@@ -42,7 +42,7 @@ MONO / Personal Workspace. 필요한 데이터를 저장하고 시각화하며 A
 | `/etc/html` | 웹에서 올린 HTML(올리기·바꾸기·삭제)과 저장소에 등록된 기본 도구 목록 | html-pages.tsx, lib/html-pages.ts |
 | `/etc/html/{등록키}` | 등록된 단일 HTML을 보호된 sandbox iframe으로 실행 | html-pages.tsx, server/html-pages.ts |
 | `/etc/html/{uuid}` | 웹에서 올린 HTML을 같은 sandbox iframe으로 실행, 올린 사람·관리자는 바로 바꾸기 | html-pages.tsx, server/html-uploads.ts |
-| `/settings` | 구성원·AI 연결·도구별 MCP 안내·iOS 단축어 토큰 만들기와 해제 | app-shell.tsx, connections.tsx, mcp-guide.tsx, shortcut-tokens.tsx |
+| `/settings` | 구성원·AI 연결·도구별 MCP 안내·iOS 단축어 토큰 만들기와 해제·Siri로 쓸 수 있는 기능과 만드는 방법 | app-shell.tsx, connections.tsx, mcp-guide.tsx, shortcut-tokens.tsx, shortcut-guide.tsx(항목은 lib/shortcut-guide.ts) |
 | `/login`, `/consent`, `/privacy`, `/setup` | 인증·동의·개인정보·미설정 안내 | src/app 하위 경로 |
 | `/demo?view=/wine` 등 | 읽기 전용 샘플 둘러보기. 실제 DB를 읽지 않음 | demo/page.tsx, lib/demo.ts |
 
